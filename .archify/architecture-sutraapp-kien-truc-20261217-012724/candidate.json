@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SutraApp — Kiến trúc triển khai Docker Compose (một origin)",
+    "output": "docs/diagrams/sutraapp-kien-truc.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "nguoidung", "type": "external", "label": "Trình duyệt", "sublabel": "Khách · Người dùng · Admin" },
+    { "id": "google", "type": "security", "label": "Google OAuth", "sublabel": "OIDC · PKCE S256 · JWKS" },
+    { "id": "caddy", "type": "security", "label": "Caddy", "sublabel": "HTTPS :443 · một origin", "tag": "TLS + reverse proxy" },
+    { "id": "web", "type": "frontend", "label": "Next.js App Router", "sublabel": "SSR · CSS Modules · :3000", "tag": "web" },
+    { "id": "api", "type": "backend", "label": "Go Gin API", "sublabel": "/api/v1 · cookie __Host-", "tag": "monolith + outbox worker" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "replica set rs0 · nguồn sự thật", "tag": "backup định kỳ" },
+    { "id": "meili", "type": "database", "label": "Meilisearch", "sublabel": "index sutraapp :7700", "tag": "chỉ nội dung Xuất bản" },
+    { "id": "mailpit", "type": "backend", "label": "Mailpit", "sublabel": "SMTP :1025 · UI :8025", "tag": "chỉ môi trường dev" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Docker Compose self-host (một máy/VPS)", "wraps": ["caddy", "web", "api", "mongo", "meili", "mailpit"] },
+    { "kind": "security-group", "label": "Mạng Docker nội bộ — chỉ Caddy mở :80/:443", "wraps": ["caddy", "web", "api", "mongo", "meili", "mailpit"] }
+  ],
+  "connections": [
+    { "id": "browser-caddy", "from": "nguoidung", "to": "caddy", "label": "HTTPS — một origin", "variant": "emphasis" },
+    { "id": "caddy-web", "from": "caddy", "to": "web", "label": "/* · trang & RSC", "variant": "emphasis" },
+    { "id": "caddy-api", "from": "caddy", "to": "api", "label": "/api/*", "variant": "emphasis" },
+    { "id": "web-api", "from": "web", "to": "api", "label": "SSR gọi nội bộ (chuyển cookie)" },
+    { "id": "api-mongo", "from": "api", "to": "mongo", "label": "đọc/ghi (MongoDB driver)", "variant": "emphasis" },
+    { "id": "api-meili", "from": "api", "to": "meili", "label": "outbox worker: index/delete", "variant": "dashed" },
+    { "id": "api-mail", "from": "api", "to": "mailpit", "label": "SMTP dev", "variant": "dashed" },
+    { "id": "api-google", "from": "api", "to": "google", "label": "code + PKCE · JWKS", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Một origin qua Caddy",
+      "items": [
+        "Caddy phục vụ HTTPS và route /api/* → Go Gin, còn lại → Next.js App Router SSR",
+        "Cookie __Host- HttpOnly, Secure, SameSite=Lax dùng chung origin; refresh chỉ do Go xử lý trực tiếp",
+        "Next.js SSR chỉ đọc access cookie và gọi Go API nội bộ; không tự refresh trong Server Components"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Dữ liệu & tìm kiếm",
+      "items": [
+        "MongoDB single-node replica set rs0 là nguồn sự thật; backup/snapshot định kỳ",
+        "Outbox trong MongoDB + worker nền trong Go đồng bộ một chiều sang Meilisearch",
+        "Chỉ nội dung Xuất bản được index; Meilisearch lỗi → tìm kiếm báo lỗi thân thiện, phần đọc vẫn chạy"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Tích hợp ngoài & dev",
+      "items": [
+        "Google OAuth: Authorization Code + PKCE S256 + state + nonce; xác minh ID token đầy đủ; sub là googleId",
+        "Mailpit chỉ dùng khi dev; production cấu hình SMTP qua biến môi trường (Resend/SES/SendGrid)",
+        "Ảnh bìa qua interface Storage (local disk trước, S3 sau); AIProvider để sẵn cho Hỏi SutraApp giai đoạn 2"
+      ]
+    }
+  ]
+}

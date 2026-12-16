@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-auth-20261217-012724\\candidate.json",
+    "sha256": "7aa02b8a43a761f5d795bd690c6fc24668e48c701a0bee61fb871503f6a0f141",
+    "bytes": 6053
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-auth-xac-minh-refresh.html",
+    "sha256": "4979375ab1688082a6517c05f71637cbf3a38c1a48ea75802d1f08b542042369",
+    "bytes": 950106
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-auth-xac-minh-refresh.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-auth-xac-minh-refresh.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-auth-xac-minh-refresh.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T18:28:43.731Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4296,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

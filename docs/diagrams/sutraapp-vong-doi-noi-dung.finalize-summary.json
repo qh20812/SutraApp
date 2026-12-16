@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Workspace\\SutraApp\\.archify\\lifecycle-sutraapp-trang-thai-noi-dung-20261217-012724\\candidate.json",
+    "sha256": "2bc047150e27b9e3885ae9e4bdb2ac416fde5a75a7159d8e437201b2df3b2b1e",
+    "bytes": 3591
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-vong-doi-noi-dung.html",
+    "sha256": "67e01667e2a0537d320c3e30c26dc8e9b8846dba645a71e546b8798c92c4c77c",
+    "bytes": 928929
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-vong-doi-noi-dung.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-vong-doi-noi-dung.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-vong-doi-noi-dung.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T18:28:43.731Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3265,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

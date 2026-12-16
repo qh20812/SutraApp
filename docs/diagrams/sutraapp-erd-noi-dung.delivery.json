@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5c003f89-9686-4e5f-845f-d173b69734b2",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\erd-sutraapp-noi-dung-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-erd-noi-dung.html",
+  "specification": {
+    "sha256": "c99a8fee60df2e1c32c2094c817d6af44ccbf946230b030a7a46eae256464717",
+    "bytes": 8504
+  },
+  "artifact": {
+    "sha256": "fecc4feb8a7233b3e683eb5dec79fdfb1016c6ae830cb208011508095fc2d330",
+    "bytes": 982326
+  }
+}

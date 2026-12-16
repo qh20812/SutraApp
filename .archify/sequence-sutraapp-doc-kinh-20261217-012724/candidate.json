@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Đọc Kinh — SSR, Tiến độ đọc, Highlight & Ghi chú",
+    "output": "docs/diagrams/sutraapp-doc-kinh-tien-do-ghi-chu.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "nguoidung", "type": "external", "label": "Người dùng", "sublabel": "đã đăng nhập" },
+    { "id": "web", "type": "frontend", "label": "Next.js SSR + Trình đọc", "sublabel": "Cuộn / Sách" },
+    { "id": "api", "type": "backend", "label": "Go Gin API", "sublabel": "/api/v1" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "nguồn sự thật · rs0" }
+  ],
+  "segments": [
+    { "from": 150, "to": 322, "label": "SSR trang đọc" },
+    { "from": 332, "to": 438, "label": "Lưu Tiến độ đọc" },
+    { "from": 444, "to": 650, "label": "Highlight & Ghi chú theo Đoạn" }
+  ],
+  "messages": [
+    { "id": "open-url", "from": "nguoidung", "to": "web", "y": 170, "label": "Mở /kinh/{slug}/{muc-slug}", "variant": "emphasis" },
+    { "id": "ssr-fetch", "from": "web", "to": "api", "y": 198, "label": "GET nội dung Kinh (chuyển cookie)", "variant": "emphasis" },
+    { "id": "ssr-query", "from": "api", "to": "mongo", "y": 226, "label": "Đọc Kinh Xuất bản + mục con + Đoạn" },
+    { "id": "ssr-rows", "from": "mongo", "to": "api", "y": 254, "label": "Nội dung + Đoạn id ổn định", "variant": "return" },
+    { "id": "ssr-payload", "from": "api", "to": "web", "y": 282, "label": "Trả đủ Đoạn + Tiến độ/Highlight/Ghi chú", "variant": "return" },
+    { "id": "ssr-html", "from": "web", "to": "nguoidung", "y": 310, "label": "SSR đầy đủ (Cuộn; Sách sau hydrate)", "variant": "return" },
+    { "id": "read-move", "from": "nguoidung", "to": "web", "y": 344, "label": "Cuộn/lật tới Đoạn X" },
+    { "id": "progress-put", "from": "web", "to": "api", "y": 372, "label": "PUT /api/v1/me/kinh/{slug}/tien-do", "variant": "emphasis" },
+    { "id": "progress-save", "from": "api", "to": "mongo", "y": 400, "label": "Upsert tien_do_doc (mục con + Đoạn X)" },
+    { "id": "progress-ok", "from": "api", "to": "web", "y": 428, "label": "200 (không lưu số trang)", "variant": "return" },
+    { "id": "hl-toggle", "from": "nguoidung", "to": "web", "y": 456, "label": "Nhấn Đoạn → Highlight" },
+    { "id": "hl-put", "from": "web", "to": "api", "y": 484, "label": "PUT /api/v1/me/highlight/{doanId}", "variant": "emphasis" },
+    { "id": "hl-save", "from": "api", "to": "mongo", "y": 512, "label": "Bật/tắt highlight (unique Người dùng + Đoạn)" },
+    { "id": "note-open", "from": "nguoidung", "to": "web", "y": 540, "label": "Ghi chú cho Đoạn" },
+    { "id": "note-put", "from": "web", "to": "api", "y": 568, "label": "PUT /api/v1/me/ghi-chu/{doanId}", "variant": "emphasis" },
+    { "id": "note-save", "from": "api", "to": "mongo", "y": 596, "label": "Upsert ghi_chu (tối đa 1/Đoạn)" },
+    { "id": "state-return", "from": "api", "to": "web", "y": 624, "label": "Trạng thái mới (hoặc tombstone nếu Đoạn đã xoá)", "variant": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Hai chế độ đọc",
+      "items": [
+        "SSR trả toàn bộ Đoạn; client hydrate rồi dựng trang Sách (1 trang mobile, 2 trang desktop)",
+        "Trang chứa trọn Đoạn; đổi cỡ chữ/kiểu chữ thì đo lại và neo Đoạn đầu tiên đang xem",
+        "Deep link #doan-<id> mở đúng Đoạn ở cả chế độ Cuộn và Sách"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Neo dữ liệu theo Đoạn",
+      "items": [
+        "Tiến độ đọc lưu theo Kinh: mục con + Đoạn cuối đã xem + mốc đọc xong từng mục con (không lưu số trang)",
+        "Highlight bật/tắt toàn bộ Đoạn; mỗi Đoạn tối đa 1 Ghi chú/Người dùng",
+        "Đoạn bị Admin xoá để lại tombstone; Highlight/Ghi chú mồ côi vẫn giữ và báo \"đoạn không còn trong nội dung\""
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Khách & phạm vi",
+      "items": [
+        "Khách đọc được nhưng được nhắc đăng nhập khi dùng Highlight/Ghi chú/Tiến độ đọc",
+        "Thần chú không áp dụng luồng này (trang tĩnh một trang, không có Đoạn)"
+      ]
+    }
+  ]
+}

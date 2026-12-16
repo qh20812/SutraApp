@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Xác thực SutraApp — đăng ký, xác minh email, Google OAuth & refresh token",
+    "output": "docs/diagrams/sutraapp-auth-xac-minh-refresh.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "nguoidung", "type": "external", "label": "Khách / Người dùng", "sublabel": "trình duyệt" },
+    { "id": "web", "type": "frontend", "label": "Next.js + Trình duyệt", "sublabel": "SSR & client" },
+    { "id": "api", "type": "backend", "label": "Go Gin API", "sublabel": "/api/v1/auth" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "nguồn sự thật · rs0" },
+    { "id": "mailer", "type": "backend", "label": "Outbox worker", "sublabel": "SMTP · Mailpit (dev)" },
+    { "id": "google", "type": "security", "label": "Google OAuth", "sublabel": "OIDC · PKCE S256" }
+  ],
+  "segments": [
+    { "from": 150, "to": 458, "label": "Đăng ký + xác minh email" },
+    { "from": 462, "to": 742, "label": "Đăng nhập Google" },
+    { "from": 746, "to": 930, "label": "Refresh token xoay vòng" }
+  ],
+  "messages": [
+    { "id": "register-submit", "from": "nguoidung", "to": "web", "y": 170, "label": "Gửi form đăng ký", "variant": "emphasis" },
+    { "id": "register-api", "from": "web", "to": "api", "y": 198, "label": "POST /api/v1/auth/register", "variant": "emphasis" },
+    { "id": "register-save", "from": "api", "to": "mongo", "y": 226, "label": "Lưu Người dùng + token hash + outbox" },
+    { "id": "outbox-mail", "from": "mongo", "to": "mailer", "y": 254, "label": "Outbox → gửi email xác minh", "variant": "dashed" },
+    { "id": "verify-mail", "from": "mailer", "to": "nguoidung", "y": 282, "label": "Email xác minh (link một lần)", "variant": "return" },
+    { "id": "verify-open", "from": "nguoidung", "to": "web", "y": 310, "label": "Mở link xác minh (GET chỉ hiện form)" },
+    { "id": "verify-post", "from": "web", "to": "api", "y": 338, "label": "POST /api/v1/auth/verify-email", "variant": "emphasis" },
+    { "id": "verify-consume", "from": "api", "to": "mongo", "y": 366, "label": "Tiêu thụ token một lần → emailDaXacMinh" },
+    { "id": "verify-ok", "from": "api", "to": "web", "y": 394, "label": "200 đã xác minh", "variant": "return" },
+    { "id": "verify-redirect", "from": "web", "to": "nguoidung", "y": 422, "label": "Chuyển tới đăng nhập", "variant": "return" },
+    { "id": "google-start", "from": "nguoidung", "to": "web", "y": 474, "label": "Bấm Đăng nhập bằng Google", "variant": "emphasis" },
+    { "id": "google-api", "from": "web", "to": "api", "y": 502, "label": "GET /api/v1/auth/google", "variant": "emphasis" },
+    { "id": "google-redirect", "from": "api", "to": "web", "y": 530, "label": "302 Google + state + nonce + PKCE", "variant": "security" },
+    { "id": "google-consent", "from": "web", "to": "google", "y": 558, "label": "Chuyển hướng đồng ý (openid email profile)", "variant": "security" },
+    { "id": "google-callback", "from": "google", "to": "web", "y": 586, "label": "Callback ?code & state", "variant": "return" },
+    { "id": "google-callback-api", "from": "web", "to": "api", "y": 614, "label": "GET /api/v1/auth/google/callback", "variant": "emphasis" },
+    { "id": "google-exchange", "from": "api", "to": "google", "y": 642, "label": "Đổi code + xác minh ID token", "variant": "security" },
+    { "id": "google-idtoken", "from": "google", "to": "api", "y": 670, "label": "ID token (sub, email, email_verified)", "variant": "return" },
+    { "id": "google-link", "from": "api", "to": "mongo", "y": 698, "label": "Tạo/liên kết Người dùng theo sub" },
+    { "id": "google-cookie", "from": "api", "to": "web", "y": 726, "label": "Set-Cookie __Host- + 200", "variant": "return" },
+    { "id": "refresh-call", "from": "web", "to": "api", "y": 758, "label": "POST /api/v1/auth/refresh", "variant": "emphasis" },
+    { "id": "refresh-check", "from": "api", "to": "mongo", "y": 786, "label": "Kiểm hash refresh token trong phiên" },
+    { "id": "refresh-valid", "from": "mongo", "to": "api", "y": 814, "label": "Phiên hợp lệ, chưa thu hồi", "variant": "return" },
+    { "id": "refresh-rotate", "from": "api", "to": "mongo", "y": 842, "label": "Thu hồi token cũ + tạo token mới (family)" },
+    { "id": "refresh-cookie", "from": "api", "to": "web", "y": 870, "label": "Set-Cookie mới (rotate) + access 15'", "variant": "return" },
+    { "id": "refresh-reuse", "from": "api", "to": "mongo", "y": 898, "label": "Token cũ bị dùng lại → thu hồi cả họ", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Đăng ký & xác minh email",
+      "items": [
+        "Access token 15 phút + refresh token 30 ngày xoay vòng; DB chỉ lưu SHA-256 của refresh token",
+        "Token xác minh email một lần dùng, lưu hash + hạn dùng; GET chỉ hiện form, POST mới tiêu thụ",
+        "Quên mật khẩu trả thông điệp chung, không lộ email có tồn tại hay không"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Google OAuth & liên kết",
+      "items": [
+        "Authorization Code + PKCE S256 + state một lần + nonce; không lưu token Google",
+        "Xác minh ID token: chữ ký JWKS, iss, aud, exp, iat, nonce, email_verified; sub là googleId",
+        "Email Google đã xác minh trùng tài khoản → tự liên kết + vô hiệu hoá mật khẩu & thu hồi phiên cũ + email thông báo"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Refresh & thu hồi",
+      "items": [
+        "Refresh chỉ do Go xử lý trên phản hồi trực tiếp; Next.js SSR không tự refresh",
+        "Cookie __Host- HttpOnly, Secure, SameSite=Lax, Path=/; token bị dùng lại → thu hồi cả family",
+        "Tài khoản bị khoá hoặc đổi mật khẩu có hiệu lực ngay ở request kế tiếp nhờ kiểm sid"
+      ]
+    }
+  ]
+}

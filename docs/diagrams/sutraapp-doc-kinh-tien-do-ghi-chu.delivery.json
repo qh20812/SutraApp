@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6f351310-fcf2-40d6-bcd5-fb03b9cbf9d1",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-doc-kinh-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-doc-kinh-tien-do-ghi-chu.html",
+  "specification": {
+    "sha256": "ccb01c6095eaa0a0be886bd75fa045c9fcbee5f4470d255e876218fee875f777",
+    "bytes": 4437
+  },
+  "artifact": {
+    "sha256": "1099aa7e5667d851a841e0bd88a96f6742a1140c07abfb082a7f10fa4832d2db",
+    "bytes": 940485
+  }
+}

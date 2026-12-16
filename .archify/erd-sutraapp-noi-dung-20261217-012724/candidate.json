@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "SutraApp — ERD mô hình nội dung (MongoDB)",
+    "output": "docs/diagrams/sutraapp-erd-noi-dung.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 38
+  },
+  "entities": [
+    {
+      "id": "bo",
+      "label": "bo",
+      "sublabel": "Hệ phái là enum hePhai trên Bộ",
+      "tag": "Kinh điển",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "slug", "type": "string", "key": "uk" },
+        { "name": "ten", "type": "string" },
+        { "name": "hePhai", "type": "enum(DaiThua|NamTong)" },
+        { "name": "mauTrinhBay", "type": "enum(DaiThua|NamTongKinhRoi|NamTongTieuBo)" },
+        { "name": "thuTu", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "nhom_kinh",
+      "label": "nhom_kinh",
+      "sublabel": "Cây nhiều cấp · chỉ Bộ Nam tông — Kinh rời",
+      "tag": "Kinh điển",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "boId", "type": "ObjectId", "key": "fk", "references": "bo._id" },
+        { "name": "chaId", "type": "ObjectId?", "key": "fk", "references": "nhom_kinh._id" },
+        { "name": "ten", "type": "string" },
+        { "name": "slug", "type": "string" },
+        { "name": "toTienIds", "type": "ObjectId[]" },
+        { "name": "thuTu", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "kinh",
+      "label": "kinh",
+      "sublabel": "Kinh thừa hưởng Hệ phái từ Bộ",
+      "tag": "Kinh điển",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "slug", "type": "string", "key": "uk" },
+        { "name": "ten", "type": "string" },
+        { "name": "boId", "type": "ObjectId", "key": "fk", "references": "bo._id" },
+        { "name": "nhomKinhId", "type": "ObjectId?", "key": "fk", "references": "nhom_kinh._id" },
+        { "name": "nhanSoKinh", "type": "string?" },
+        { "name": "tagIds", "type": "ObjectId[]" },
+        { "name": "anhBia", "type": "string?" },
+        { "name": "trangThai", "type": "enum(Nhap|XuatBan|LuuTru)" },
+        { "name": "thuTu", "type": "int" },
+        { "name": "xuatBanLuc", "type": "Date?" },
+        { "name": "phienBan", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "muc_con",
+      "label": "muc_con",
+      "sublabel": "Phẩm · Tụng phẩm · Toàn văn",
+      "tag": "Kinh điển",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "kinhId", "type": "ObjectId", "key": "fk", "references": "kinh._id" },
+        { "name": "loai", "type": "enum(Pham|TungPham|ToanVan)" },
+        { "name": "ten", "type": "string" },
+        { "name": "nhanGhiDe", "type": "string?" },
+        { "name": "slug", "type": "string?" },
+        { "name": "thuTu", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "truyen",
+      "label": "truyen",
+      "sublabel": "Chủ đề chỉ dùng cho Truyện",
+      "tag": "Truyện & Đoạn",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "slug", "type": "string", "key": "uk" },
+        { "name": "ten", "type": "string" },
+        { "name": "nguonTrichDan", "type": "string?" },
+        { "name": "chuDe", "type": "string[]" },
+        { "name": "anhBia", "type": "string?" },
+        { "name": "trangThai", "type": "enum(Nhap|XuatBan|LuuTru)" },
+        { "name": "thuTu", "type": "int?" },
+        { "name": "xuatBanLuc", "type": "Date?" },
+        { "name": "phienBan", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "doan",
+      "label": "doan",
+      "sublabel": "Đơn vị neo Highlight / Ghi chú / Tiến độ đọc",
+      "tag": "Truyện & Đoạn",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        { "name": "_id", "type": "string(ULID)", "key": "pk" },
+        { "name": "loaiNoiDung", "type": "enum(Kinh|Truyen)" },
+        { "name": "mucConId", "type": "ObjectId?", "key": "fk", "references": "muc_con._id" },
+        { "name": "truyenId", "type": "ObjectId?", "key": "fk", "references": "truyen._id" },
+        { "name": "thuTu", "type": "int" },
+        { "name": "noiDung", "type": "string (Markdown nhẹ)" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    },
+    {
+      "id": "than_chu",
+      "label": "than_chu",
+      "sublabel": "Không có Phẩm/Đoạn/Tiến độ đọc/Highlight/Ghi chú",
+      "tag": "Thần chú",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        { "name": "_id", "type": "ObjectId", "key": "pk" },
+        { "name": "slug", "type": "string", "key": "uk" },
+        { "name": "ten", "type": "string" },
+        { "name": "loaiChu", "type": "enum(ThanChu|DaLaNi|ChanNgon)" },
+        { "name": "loiChu", "type": "string" },
+        { "name": "yNghiaCongDung", "type": "string" },
+        { "name": "cachTung", "type": "string" },
+        { "name": "soLanGoiY", "type": "int" },
+        { "name": "nguon", "type": "string" },
+        { "name": "kinhLienQuanId", "type": "ObjectId?", "key": "fk", "references": "kinh._id" },
+        { "name": "tagIds", "type": "ObjectId[]" },
+        { "name": "trangThai", "type": "enum(Nhap|XuatBan|LuuTru)" },
+        { "name": "phienBan", "type": "int" },
+        { "name": "daXoa", "type": "bool" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "id": "nhom_kinh_bo", "from": "nhom_kinh", "to": "bo", "label": "thuộc Bộ", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "kinh_bo", "from": "kinh", "to": "bo", "label": "thuộc Bộ", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "kinh_nhom_kinh", "from": "kinh", "to": "nhom_kinh", "label": "thuộc Nhóm kinh", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "identifying": false },
+    { "id": "muc_con_kinh", "from": "muc_con", "to": "kinh", "label": "mục con của Kinh", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "doan_muc_con", "from": "doan", "to": "muc_con", "label": "Đoạn của Kinh", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "identifying": false },
+    { "id": "doan_truyen", "from": "doan", "to": "truyen", "label": "Đoạn của Truyện", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "identifying": false },
+    { "id": "than_chu_kinh", "from": "than_chu", "to": "kinh", "label": "liên kết Kinh (0..1)", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true, "identifying": false }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Hệ phái & ba mẫu trình bày",
+      "items": [
+        "Hệ phái là enum hePhai trên Bộ (DaiThua, NamTong); Kinh thừa hưởng Hệ phái từ Bộ, không lưu riêng",
+        "mauTrinhBay trên Bộ: DaiThua · NamTongKinhRoi · NamTongTieuBo",
+        "Chỉ Bộ Nam tông — Kinh rời dùng cây Nhóm kinh; Đại thừa và Tiểu Bộ đi thẳng Bộ → Kinh"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Mục con & Đoạn",
+      "items": [
+        "muc_con.loai: Pham (Đại thừa/Tiểu Bộ), TungPham (Nam tông — Kinh rời) hoặc ToanVan (ẩn nhãn, URL /kinh/{slug})",
+        "doan._id là chuỗi ULID ổn định; xoá Đoạn dùng tombstone daXoa=true để Highlight/Ghi chú/Tiến độ đọc phát hiện mồ côi",
+        "Đoạn của Kinh thuộc muc_con; Đoạn của Truyện thuộc truyen"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Lược bỏ & lưu ý",
+      "items": [
+        "Bản rút gọn: lược createdAt/updatedAt/deletedAt và doan.kinhId phi chuẩn hoá để dễ đọc; đầy đủ ở docs/research/05-mongodb-schema-index.md",
+        "chaId trên nhom_kinh là FK tự tham chiếu (không vẽ cạnh tự thân); Tag dùng chung cho Kinh/Thần chú qua tagIds (không vẽ bảng tag)",
+        "Thần chú liên kết tối đa 0..1 Kinh và liên kết chỉ hiện công khai khi Kinh đó Xuất bản"
+      ]
+    }
+  ]
+}

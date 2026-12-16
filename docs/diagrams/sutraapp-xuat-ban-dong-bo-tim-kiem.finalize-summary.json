@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-xuat-ban-tim-kiem-20261217-012724\\candidate.json",
+    "sha256": "8e9744585957b874cb46ada13535b45ee6b35f727ffab98d30b6ef67ef2e64e0",
+    "bytes": 3886
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-xuat-ban-dong-bo-tim-kiem.html",
+    "sha256": "ee8902fc9c77f01fdb806326300d212401220d603e589a7bddaa325d3b1c3b09",
+    "bytes": 938227
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-xuat-ban-dong-bo-tim-kiem.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-xuat-ban-dong-bo-tim-kiem.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-xuat-ban-dong-bo-tim-kiem.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T18:28:43.731Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4218,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

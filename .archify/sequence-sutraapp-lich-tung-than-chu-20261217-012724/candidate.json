@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Lịch tụng Thần chú — Bộ đếm & Hoàn thành trong Hôm nay",
+    "output": "docs/diagrams/sutraapp-lich-tung-than-chu-bo-dem.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "nguoidung", "type": "external", "label": "Người dùng", "sublabel": "đã đăng nhập" },
+    { "id": "web", "type": "frontend", "label": "Next.js — Hôm nay", "sublabel": "múi giờ hồ sơ" },
+    { "id": "api", "type": "backend", "label": "Go Gin API", "sublabel": "/api/v1/me" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "lich_tung · lich_tung_ngay" }
+  ],
+  "segments": [
+    { "from": 150, "to": 408, "label": "Tạo Lịch tụng & xem Hôm nay" },
+    { "from": 414, "to": 658, "label": "Bộ đếm & Hoàn thành trong ngày" }
+  ],
+  "messages": [
+    { "id": "schedule-create", "from": "nguoidung", "to": "web", "y": 170, "label": "Tạo Lịch tụng Thần chú (Mục tiêu, chu kỳ)" },
+    { "id": "schedule-post", "from": "web", "to": "api", "y": 198, "label": "POST /api/v1/me/lich-tung", "variant": "emphasis" },
+    { "id": "schedule-save", "from": "api", "to": "mongo", "y": 226, "label": "Lưu lich_tung (noiDungId bất biến, Mục tiêu)" },
+    { "id": "schedule-created", "from": "api", "to": "web", "y": 254, "label": "201 Lịch tụng", "variant": "return" },
+    { "id": "today-open", "from": "nguoidung", "to": "web", "y": 282, "label": "Mở Hôm nay" },
+    { "id": "today-get", "from": "web", "to": "api", "y": 310, "label": "GET /api/v1/me/hom-nay", "variant": "emphasis" },
+    { "id": "today-query", "from": "api", "to": "mongo", "y": 338, "label": "Đọc lịch đang hoạt động + bản ghi (lichTungId, ngay)" },
+    { "id": "today-data", "from": "api", "to": "web", "y": 366, "label": "Mục Kinh + mục Thần chú (Bộ đếm, Mục tiêu)", "variant": "return" },
+    { "id": "today-render", "from": "web", "to": "nguoidung", "y": 394, "label": "Danh sách Hôm nay (2 lịch trùng vẫn độc lập)", "variant": "return" },
+    { "id": "count-tap", "from": "nguoidung", "to": "web", "y": 426, "label": "Bấm +1 (Bộ đếm)", "variant": "emphasis" },
+    { "id": "count-post", "from": "web", "to": "api", "y": 454, "label": "POST /api/v1/me/hom-nay/{lichTungId}/dem", "variant": "emphasis" },
+    { "id": "count-inc", "from": "api", "to": "mongo", "y": 482, "label": "findOneAndUpdate $inc (lichTungId, ngay)" },
+    { "id": "count-value", "from": "mongo", "to": "api", "y": 510, "label": "Bộ đếm mới (vd. 120/108)", "variant": "return" },
+    { "id": "count-done", "from": "api", "to": "web", "y": 538, "label": "Hoàn thành tự động khi Bộ đếm ≥ Mục tiêu", "variant": "return" },
+    { "id": "mark-reset", "from": "nguoidung", "to": "web", "y": 566, "label": "\"Đánh dấu đã tụng xong\" hoặc \"Đặt lại\"" },
+    { "id": "mark-put", "from": "web", "to": "api", "y": 594, "label": "PUT .../hoan-thanh hoặc .../dat-lai", "variant": "emphasis" },
+    { "id": "mark-save", "from": "api", "to": "mongo", "y": 622, "label": "Bộ đếm = Mục tiêu hoặc về 0; cập nhật Hoàn thành" },
+    { "id": "mark-return", "from": "api", "to": "web", "y": 650, "label": "Trạng thái ngày mới", "variant": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Quy tắc Lịch tụng",
+      "items": [
+        "Mỗi Lịch tụng gắn đúng 1 Kinh hoặc 1 Thần chú; không đổi mục sau khi tạo (tạo lịch mới, xoá mềm lịch cũ)",
+        "Chu kỳ Hằng ngày hoặc Các thứ; ngày tính theo múi giờ trong hồ sơ (YYYY-MM-DD)",
+        "Sửa Mục tiêu/chu kỳ chỉ áp dụng từ hôm nay; Admin sửa Số lần gợi ý không đổi Mục tiêu lịch đã tạo"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Bộ đếm Thần chú",
+      "items": [
+        "+1 không giới hạn; Hoàn thành tự động khi Bộ đếm ≥ Mục tiêu",
+        "\"Đánh dấu đã tụng xong\" đặt Bộ đếm = Mục tiêu; \"Đặt lại\" đưa về 0 và bỏ Hoàn thành",
+        "Lưu theo (Lịch tụng, ngày) bằng unique index + $inc; hai lịch trùng nhau độc lập"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Kinh khác Thần chú",
+      "items": [
+        "Mục Kinh trong Hôm nay chỉ đánh dấu Hoàn thành thủ công",
+        "Mục Thần chú mới có Mục tiêu, Bộ đếm và tự Hoàn thành",
+        "Trang Thần chú có bộ đếm nhanh không lưu (reset khi tải lại)"
+      ]
+    }
+  ]
+}

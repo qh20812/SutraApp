@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "162ea2a5-4c23-4657-bb91-5cd38818ad4e",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-lich-tung-than-chu-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-lich-tung-than-chu-bo-dem.html",
+  "specification": {
+    "sha256": "ec414e76ec818378ca90c591297ed649b481ceb75aac5e01f9f755fccb145843",
+    "bytes": 4671
+  },
+  "artifact": {
+    "sha256": "4798748ba31fe165a7af6b065cc3fa622218e0bcc55aa6048bc504ed3527dbac",
+    "bytes": 941153
+  }
+}

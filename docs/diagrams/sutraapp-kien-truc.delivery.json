@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f2eb52e6-e7fa-48ee-814e-0a4559d0aaea",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\architecture-sutraapp-kien-truc-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-kien-truc.html",
+  "specification": {
+    "sha256": "b1a74c2d2f75c7fc7f89114f8254096d0d2a16e3c63c13a531196d79f052fb13",
+    "bytes": 3992
+  },
+  "artifact": {
+    "sha256": "8973f73802259195c8f9a17a2f486c1e5fa1c25c72e56e2b5ba51e72852f9467",
+    "bytes": 948454
+  }
+}

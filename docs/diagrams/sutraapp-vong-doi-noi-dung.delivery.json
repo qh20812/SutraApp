@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3cb56dc5-ca45-4619-b82e-53fa28766a8c",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\lifecycle-sutraapp-trang-thai-noi-dung-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-vong-doi-noi-dung.html",
+  "specification": {
+    "sha256": "2bc047150e27b9e3885ae9e4bdb2ac416fde5a75a7159d8e437201b2df3b2b1e",
+    "bytes": 3591
+  },
+  "artifact": {
+    "sha256": "67e01667e2a0537d320c3e30c26dc8e9b8846dba645a71e546b8798c92c4c77c",
+    "bytes": 928929
+  }
+}

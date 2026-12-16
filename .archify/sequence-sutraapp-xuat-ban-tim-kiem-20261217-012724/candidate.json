@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Admin xuất bản nội dung → đồng bộ Meilisearch",
+    "output": "docs/diagrams/sutraapp-xuat-ban-dong-bo-tim-kiem.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "admin", "type": "external", "label": "Admin", "sublabel": "trình duyệt" },
+    { "id": "web", "type": "frontend", "label": "/admin (Next.js)", "sublabel": "form cấu trúc + xem trước" },
+    { "id": "api", "type": "backend", "label": "Go Gin API", "sublabel": "/api/v1/admin" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "nguồn sự thật · rs0" },
+    { "id": "worker", "type": "backend", "label": "Outbox worker", "sublabel": "tiến trình nền trong Go" },
+    { "id": "meili", "type": "database", "label": "Meilisearch", "sublabel": "index sutraapp" }
+  ],
+  "segments": [
+    { "from": 150, "to": 318, "label": "Lưu nội dung + outbox" },
+    { "from": 322, "to": 500, "label": "Đồng bộ một chiều (bất đồng bộ)" }
+  ],
+  "messages": [
+    { "id": "save-form", "from": "admin", "to": "web", "y": 170, "label": "Lưu form (Xuất bản / Lưu trữ)", "variant": "emphasis" },
+    { "id": "save-put", "from": "web", "to": "api", "y": 198, "label": "PUT /api/v1/admin/kinh/{id}", "variant": "emphasis" },
+    { "id": "save-tx", "from": "api", "to": "mongo", "y": 226, "label": "Transaction: nội dung + trạng thái + outbox" },
+    { "id": "save-commit", "from": "mongo", "to": "api", "y": 254, "label": "Commit", "variant": "return" },
+    { "id": "save-ok", "from": "api", "to": "web", "y": 282, "label": "200 (không chờ Meilisearch)", "variant": "return" },
+    { "id": "save-done", "from": "web", "to": "admin", "y": 310, "label": "Đã lưu thay đổi", "variant": "return" },
+    { "id": "outbox-lease", "from": "worker", "to": "mongo", "y": 336, "label": "Nhận outbox (lease)", "variant": "dashed" },
+    { "id": "index-upsert", "from": "worker", "to": "meili", "y": 364, "label": "Upsert document Đoạn/Thần chú + chờ task", "variant": "dashed" },
+    { "id": "index-task", "from": "meili", "to": "worker", "y": 392, "label": "task succeeded", "variant": "return" },
+    { "id": "outbox-done", "from": "worker", "to": "mongo", "y": 420, "label": "Đánh dấu outbox xong", "variant": "dashed" },
+    { "id": "outbox-retry", "from": "worker", "to": "mongo", "y": 448, "label": "Lỗi/timeout → retry + backoff", "variant": "dashed" },
+    { "id": "index-delete", "from": "worker", "to": "meili", "y": 476, "label": "Lưu trữ/xoá → xoá document", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Chỉ Xuất bản vào chỉ mục",
+      "items": [
+        "Nội dung Nháp/Lưu trữ không bao giờ xuất hiện trong kết quả tìm kiếm",
+        "Khi chuyển sang Lưu trữ hoặc xoá: outbox phát lệnh xoá document khỏi Meilisearch",
+        "Rebuild toàn bộ bằng index tạm + swap-indexes khi cần"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Outbox & lỗi",
+      "items": [
+        "Worker nền trong tiến trình Go đọc outbox, retry/backoff; không chặn phản hồi Admin",
+        "Meilisearch lỗi: tìm kiếm báo lỗi thân thiện, phần đọc vẫn chạy",
+        "Meilisearch tự chuẩn hoá bỏ dấu tiếng Việt; index giữ văn bản gốc có dấu để highlight đúng dấu"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Kết quả & ngữ cảnh",
+      "items": [
+        "Kết quả phẳng gom theo Kinh/Truyện/Thần chú bằng parentId + distinctAttribute",
+        "Kèm ngữ cảnh Bộ • Hệ phái • Nhóm kinh • Nhãn số kinh • Phẩm/Tụng phẩm",
+        "Đồng bộ một chiều: MongoDB là nguồn sự thật"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Workspace\\SutraApp\\.archify\\erd-sutraapp-noi-dung-20261217-012724\\candidate.json",
+    "sha256": "c99a8fee60df2e1c32c2094c817d6af44ccbf946230b030a7a46eae256464717",
+    "bytes": 8504
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-erd-noi-dung.html",
+    "sha256": "fecc4feb8a7233b3e683eb5dec79fdfb1016c6ae830cb208011508095fc2d330",
+    "bytes": 982326
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-erd-noi-dung.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-erd-noi-dung.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-erd-noi-dung.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T18:28:43.731Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4303,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

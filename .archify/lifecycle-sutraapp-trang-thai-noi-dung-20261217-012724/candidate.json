@@ -1,0 +1,73 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "SutraApp — Vòng đời trạng thái nội dung: Nháp → Xuất bản → Lưu trữ",
+    "output": "docs/diagrams/sutraapp-vong-doi-noi-dung.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": ["nhap", "xuat_ban", "luu_tru"],
+  "states": [
+    {
+      "id": "nhap",
+      "type": "start",
+      "label": "Nháp",
+      "sublabel": "đang soạn · chưa công khai",
+      "tag": "ẨN · KHÔNG INDEX",
+      "step": "01",
+      "explanation": "Không xuất hiện ở thư viện, trang đọc, trang chủ hay kết quả tìm kiếm; không được chọn làm Câu kinh mỗi ngày; liên kết từ Thần chú tới Kinh này bị ẩn."
+    },
+    {
+      "id": "xuat_ban",
+      "type": "success",
+      "label": "Xuất bản",
+      "sublabel": "hiển thị công khai · có trong tìm kiếm",
+      "tag": "CÔNG KHAI · CÓ INDEX",
+      "step": "02",
+      "explanation": "Hiển thị công khai cho Khách và Người dùng; outbox đẩy Đoạn/Thần chú sang Meilisearch; Kinh đã Xuất bản có thể được chọn làm Câu kinh mỗi ngày; liên kết từ Thần chú được hiện."
+    },
+    {
+      "id": "luu_tru",
+      "type": "neutral",
+      "label": "Lưu trữ",
+      "sublabel": "gỡ khỏi công khai · giữ dữ liệu",
+      "tag": "ẨN · GỠ KHỎI INDEX",
+      "step": "03",
+      "explanation": "Gỡ khỏi công khai và xoá khỏi chỉ mục tìm kiếm; dữ liệu, Ưa thích, Tủ kinh, Lịch tụng, Tiến độ đọc, Highlight, Ghi chú vẫn được giữ; có thể Xuất bản lại."
+    }
+  ],
+  "transitions": [
+    { "id": "nhap-xuat-ban", "from": "nhap", "to": "xuat_ban", "label": "Xuất bản", "variant": "emphasis" },
+    { "id": "xuat-ban-luu-tru", "from": "xuat_ban", "to": "luu_tru", "label": "Gỡ công khai", "variant": "dashed" },
+    { "id": "luu-tru-xuat-ban", "from": "luu_tru", "to": "xuat_ban", "label": "Xuất bản lại", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ảnh hưởng tới hiển thị công khai",
+      "items": [
+        "Chỉ nội dung Xuất bản xuất hiện ở thư viện, trang đọc, trang chủ và liên kết từ Thần chú",
+        "Nháp và Lưu trữ đều ẩn công khai; Lưu trữ vẫn giữ toàn bộ dữ liệu để Xuất bản lại",
+        "Áp dụng cho cả ba loại nội dung: Kinh, Truyện, Thần chú"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Ảnh hưởng tới tìm kiếm",
+      "items": [
+        "Xuất bản / Xuất bản lại: outbox đẩy Đoạn/Thần chú vào Meilisearch; kết quả chỉ gồm nội dung Xuất bản",
+        "Lưu trữ: outbox xoá document khỏi Meilisearch; nội dung Nháp chưa từng được index",
+        "Meilisearch lỗi/outbox chậm: trạng thái nội dung không đổi; tìm kiếm báo lỗi thân thiện, phần đọc vẫn chạy"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Dữ liệu người dùng & Câu kinh mỗi ngày",
+      "items": [
+        "Chuyển sang Lưu trữ không xoá Ưa thích, Tủ kinh, Lịch tụng, Tiến độ đọc, Highlight, Ghi chú",
+        "Câu kinh mỗi ngày chỉ chọn Đoạn từ Kinh Xuất bản; nếu Đoạn bị xoá/lưu trữ, job chọn lại cho ngày hiện tại",
+        "Xoá Đoạn là tombstone (daXoa=true); neo mồ côi vẫn giữ và báo \"đoạn không còn trong nội dung\""
+      ]
+    }
+  ]
+}

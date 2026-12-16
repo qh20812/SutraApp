@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-doc-kinh-20261217-012724\\candidate.json",
+    "sha256": "ccb01c6095eaa0a0be886bd75fa045c9fcbee5f4470d255e876218fee875f777",
+    "bytes": 4437
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-doc-kinh-tien-do-ghi-chu.html",
+    "sha256": "1099aa7e5667d851a841e0bd88a96f6742a1140c07abfb082a7f10fa4832d2db",
+    "bytes": 940485
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-doc-kinh-tien-do-ghi-chu.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-doc-kinh-tien-do-ghi-chu.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-doc-kinh-tien-do-ghi-chu.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-16T18:28:43.731Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3886,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

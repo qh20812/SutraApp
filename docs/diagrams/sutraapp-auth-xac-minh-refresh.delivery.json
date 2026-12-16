@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "eb33004c-a56f-42c5-8605-87075fbb516d",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Workspace\\SutraApp\\.archify\\sequence-sutraapp-auth-20261217-012724\\candidate.json",
+  "output": "C:\\Workspace\\SutraApp\\docs\\diagrams\\sutraapp-auth-xac-minh-refresh.html",
+  "specification": {
+    "sha256": "7aa02b8a43a761f5d795bd690c6fc24668e48c701a0bee61fb871503f6a0f141",
+    "bytes": 6053
+  },
+  "artifact": {
+    "sha256": "4979375ab1688082a6517c05f71637cbf3a38c1a48ea75802d1f08b542042369",
+    "bytes": 950106
+  }
+}
