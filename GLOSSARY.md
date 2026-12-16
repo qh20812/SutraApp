@@ -6,20 +6,44 @@ Nền tảng đọc Kinh điển, Thần chú và Truyện Phật giáo bằng t
 
 ### Nội dung
 
+**Hệ phái**:
+Truyền thống Phật giáo mà một Bộ thuộc về, quyết định mẫu trình bày đầu đề và cách gọi cấp mục; giai đoạn đầu gồm hai giá trị: Đại thừa và Nam tông. Mỗi Kinh thừa hưởng Hệ phái từ Bộ của nó; Truyện và Thần chú không mang Hệ phái.
+_Avoid_: Tông phái, truyền thống (khi nói về khái niệm này)
+
 **Bộ**:
-Nhóm lớn nhất phân loại Kinh, gom các Kinh cùng truyền thống hoặc cùng chủ đề (ví dụ Kinh, Luật, Luận, Thiền, Tịnh Độ).
+Nhóm lớn nhất phân loại Kinh, thuộc đúng một Hệ phái và gom các Kinh cùng truyền thống hoặc cùng chủ đề (ví dụ Đại thừa: Kinh, Luật, Luận, Thiền, Tịnh Độ; Nam tông: Trường Bộ Kinh, Trung Bộ Kinh, Tương Ưng Bộ Kinh, Tăng Chi Bộ Kinh, Tiểu Bộ Kinh).
 _Avoid_: Danh mục, category (khi nói về cấp phân loại này)
 
+**Nhóm kinh**:
+Cấp nhóm tùy chọn giữa Bộ và Kinh, chỉ dùng cho các Bộ Nam tông và có thể lồng nhiều cấp; tên nhóm do Admin đặt theo bản kinh gốc (ví dụ "Phần Căn Bản", "Phẩm Pháp Môn Căn Bản", "Thiên Có Kệ", "Tương Ưng Chư Thiên", "Chương Một Pháp") để duyệt thư viện và làm ngữ cảnh trên đầu đề Kinh. Đại thừa không dùng Nhóm kinh (Bộ → Kinh trực tiếp).
+_Avoid_: Mục lục, danh mục, thư mục
+
 **Kinh**:
-Một tác phẩm kinh điển Phật giáo tiếng Việt, gồm một hoặc nhiều Phẩm; là đối tượng chính để đọc, tụng và lưu.
+Một tác phẩm kinh điển Phật giáo tiếng Việt, thuộc đúng một Bộ và thừa hưởng Hệ phái của Bộ đó; gồm một hoặc nhiều mục con là Phẩm (Đại thừa và một phần Tiểu Bộ) hoặc Tụng phẩm tùy chọn (Nam tông). Là đơn vị đọc, lưu, Ưa thích, Tủ kinh và Lịch tụng.
 _Avoid_: Kinh sách, bài kinh, sách
 
 **Phẩm**:
-Đơn vị chia mục của Kinh, là đơn vị điều hướng đọc chính. Mỗi Phẩm thuộc đúng một Kinh.
+Đơn vị chia mục của Kinh trong mẫu Đại thừa và các Kinh Tiểu Bộ (Nam tông) có cấu trúc Kinh → Phẩm → Đoạn, là đơn vị điều hướng đọc chính. Mỗi Phẩm thuộc đúng một Kinh, không dùng cho cấp nhóm các Kinh Nam tông (xem Nhóm kinh).
 _Avoid_: Chương, mục
 
+**Tụng phẩm**:
+Mục con tùy chọn bên trong một Kinh Nam tông dùng cho Kinh dài (ví dụ Kinh Đại Bát Niết Bàn chia Tụng phẩm I–VI); tương đương vai trò của Phẩm trong mẫu Đại thừa nhưng mang cách gọi của Nam tông. Kinh Nam tông không chia Tụng phẩm thì toàn bộ Kinh là một mục Toàn văn ẩn nhãn.
+_Avoid_: Chương, Phẩm thứ, phần
+
+**Toàn văn**:
+Mục con duy nhất của một Kinh Nam tông không chia Tụng phẩm; chứa toàn bộ Đoạn của Kinh, không hiển thị tiêu đề hay nhãn số.
+_Avoid_: Toàn tập, bản đầy đủ
+
+**Nhãn số phẩm**:
+Dòng chữ cho biết thứ tự của Phẩm trong khối đầu đề trang Kinh theo mẫu Đại thừa và Tiểu Bộ, mặc định sinh theo thứ tự Phẩm ("Phẩm Thứ Nhất", "Phẩm Thứ Hai"…); Admin có thể đặt nhãn khác để khớp cách gọi của bản kinh gốc.
+_Avoid_: Số phẩm (khi nói về nhãn hiển thị), số chương
+
+**Nhãn số kinh**:
+Dòng chữ cho biết số thứ tự của Kinh Nam tông trong Nhóm kinh cha gần nhất (hoặc trong Bộ nếu Kinh nằm trực tiếp dưới Bộ), mặc định sinh theo thứ tự Kinh (ví dụ "Kinh số 10"); Admin có thể đặt nhãn khác để khớp bản kinh gốc (ví dụ "I", "10").
+_Avoid_: Số kinh (khi nói về nhãn hiển thị), ký hiệu kinh
+
 **Đoạn**:
-Đơn vị văn bản nhỏ nhất trong một Phẩm của Kinh hoặc trong một Truyện; là nơi neo Highlight, Ghi chú và vị trí đọc.
+Đơn vị văn bản nhỏ nhất trong một mục con của Kinh (Phẩm, Tụng phẩm hoặc Toàn văn) hoặc trong một Truyện; là nơi neo Highlight, Ghi chú và vị trí đọc.
 _Avoid_: Câu (khi nói về đơn vị neo)
 
 **Truyện**:
@@ -41,6 +65,10 @@ _Avoid_: Chú, mantra, mật chú (trong UI/glossary)
 **Loại chú**:
 Phân loại bên trong của một Thần chú, gồm ba giá trị cố định: Thần chú, Đà-la-ni, Chân ngôn. Mặc định là Thần chú.
 _Avoid_: Loại, category (khi nói về phân loại Thần chú)
+
+**Lời chú**:
+Phần văn bản câu chú hoặc phiên âm trì tụng của một Thần chú, do Admin nhập và giữ nguyên cách xuống dòng.
+_Avoid_: Câu chú, nội dung chú
 
 **Câu kinh mỗi ngày**:
 Một Đoạn từ Kinh đã Xuất bản, được chọn theo ngày (múi giờ Asia/Ho_Chi_Minh) và giống nhau cho mọi người đọc. Chỉ lấy từ Kinh, không lấy từ Thần chú.
@@ -67,6 +95,12 @@ _Avoid_: Quản trị viên, moderator
 Tài khoản cá nhân dùng để lưu và theo dõi việc tu học của mình.
 _Avoid_: Khách (khách là người chưa có tài khoản), thành viên, member
 
+### Trợ lý AI
+
+**Hỏi SutraApp**:
+Trợ lý AI của dự án, trả lời câu hỏi của người đọc chỉ dựa trên nội dung đã Xuất bản (Kinh, Truyện, Thần chú) và trích dẫn tới Đoạn nguồn; không thay thế Admin, không dịch Kinh và không tạo lời Phật hay Thần chú mới. Thuộc giai đoạn 2, sau MVP.
+_Avoid_: Chatbot, AI Phật giáo, trợ lý ảo (trong UI/glossary)
+
 ### Tu học cá nhân
 
 **Ưa thích**:
@@ -86,7 +120,7 @@ Danh sách các mục cần tụng của Người dùng trong ngày hiện tại
 _Avoid_: Daily list, checklist, today
 
 **Tiến độ đọc**:
-Vị trí đọc hiện tại của Người dùng với một Kinh, gồm Phẩm và Đoạn cuối đã xem, kèm mốc đã đọc xong từng Phẩm. Chỉ áp dụng cho Kinh.
+Vị trí đọc hiện tại của Người dùng với một Kinh, gồm mục con (Phẩm hoặc Tụng phẩm; với Kinh chỉ có Toàn văn thì tính theo Kinh) và Đoạn cuối đã xem, kèm mốc đã đọc xong từng mục con. Chỉ áp dụng cho Kinh.
 _Avoid_: Bookmark, lịch sử đọc
 
 **Highlight**:
