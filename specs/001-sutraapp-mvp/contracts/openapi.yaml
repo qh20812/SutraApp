@@ -1,0 +1,1827 @@
+openapi: 3.1.0
+info:
+  title: SutraApp REST API (MVP giai đoạn 1)
+  version: 1.0.0
+  description: >
+    Hợp đồng REST API `/api/v1` phục vụ Next.js App Router SSR và trình duyệt qua Caddy cùng origin.
+    Mọi lỗi dùng envelope `Error` (xem `error-catalog.md`). Ngôn ngữ nội dung: tiếng Việt.
+    Ngày 2026-12-18.
+servers:
+  - url: /api/v1
+    description: Qua Caddy cùng origin
+security:
+  - cookieAccess: []
+tags:
+  - name: Auth
+  - name: Public
+  - name: Search
+  - name: Me
+  - name: Admin
+
+paths:
+  /healthz:
+    get:
+      tags: [Public]
+      summary: Kiểm tra sống của API (không cần auth)
+      security: []
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, const: ok } } } } } }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký email + mật khẩu (tự đăng nhập ngay, nhắc xác minh email)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Tạo tài khoản, đặt cookie phiên, ghi outbox email xác minh
+          headers:
+            Set-Cookie: { schema: { type: string }, description: '__Host-sutraapp-access và __Host-sutraapp-refresh' }
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập email + mật khẩu
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Xoay vòng refresh token (chỉ Go xử lý trên phản hồi trực tiếp)
+      security:
+        - cookieRefresh: []
+      responses:
+        '200':
+          description: Cấp access/refresh mới
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } }
+        '401':
+          description: Refresh không hợp lệ/hết hạn/bị thu hồi hoặc bị dùng lại
+          headers:
+            Set-Cookie: { schema: { type: string }, description: Xoá cookie phiên khi reuse detected }
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/Error' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất, thu hồi phiên hiện tại và xoá cookie
+      responses:
+        '200': { description: Đã đăng xuất }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Yêu cầu liên kết đặt lại mật khẩu (luôn trả thông điệp chung)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202':
+          description: Đã tiếp nhận (cùng message dù email tồn tại hay không)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { message: { type: string, example: 'Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu.' } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Đặt lại mật khẩu bằng token một lần dùng
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string }
+                newPassword: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: Đã đặt lại mật khẩu; thu hồi phiên cũ; không tự đăng nhập }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      summary: Tiêu thụ token xác minh email (chỉ POST mới tiêu thụ)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string } }
+      responses:
+        '200': { description: Email đã xác minh }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/verify-email/resend:
+    post:
+      tags: [Auth]
+      summary: Gửi lại email xác minh cho Người dùng đang đăng nhập
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { email: { type: string, format: email } } }
+      responses:
+        '202': { description: Đã ghi outbox gửi lại (nếu tài khoản chưa xác minh) }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/google:
+    get:
+      tags: [Auth]
+      summary: Bắt đầu Google OAuth (Authorization Code + PKCE S256 + state + nonce)
+      security: []
+      responses:
+        '302':
+          description: Chuyển hướng tới Google; đặt cookie tạm state/nonce/PKCE
+          headers:
+            Location: { schema: { type: string } }
+            Set-Cookie: { schema: { type: string } }
+
+  /auth/google/callback:
+    get:
+      tags: [Auth]
+      summary: Callback Google OAuth — xác minh ID token, liên kết/tạo Người dùng, đặt cookie phiên
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302':
+          description: Chuyển hướng về trang đích sau đăng nhập (hoặc trang đăng nhập kèm mã lỗi thân thiện)
+          headers:
+            Location: { schema: { type: string } }
+            Set-Cookie: { schema: { type: string } }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Hồ sơ Người dùng hiện tại
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/User' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/profile:
+    patch:
+      tags: [Me]
+      summary: Cập nhật hồ sơ (tên hiển thị, múi giờ; không đổi email)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tenHienThi: { type: string, maxLength: 80 }
+                muiGio: { type: string, example: Asia/Ho_Chi_Minh }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/change-password:
+    post:
+      tags: [Me]
+      summary: Đổi mật khẩu (thu hồi các phiên khác)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '200': { description: Đã đổi mật khẩu }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /home:
+    get:
+      tags: [Public]
+      summary: Dữ liệu trang chủ (Câu kinh mỗi ngày, Bộ, Kinh mới, Truyện mới, Thần chú)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/HomeResponse' } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /bo:
+    get:
+      tags: [Public]
+      summary: Danh sách Bộ có nội dung Xuất bản
+      security: []
+      parameters:
+        - { name: hePhai, in: query, schema: { type: string, enum: [DaiThua, NamTong] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/BoSummary' } } } } }
+
+  /bo/{slug}:
+    get:
+      tags: [Public]
+      summary: Chi tiết Bộ — danh sách Kinh (Đại thừa/Tiểu Bộ) hoặc cây Nhóm kinh (Nam tông — Kinh rời)
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: tag, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/BoDetail' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /kinh:
+    get:
+      tags: [Public]
+      summary: Danh sách Kinh Xuất bản (lọc Hệ phái, Bộ, Tag)
+      security: []
+      parameters:
+        - { name: hePhai, in: query, schema: { type: string, enum: [DaiThua, NamTong] } }
+        - { name: bo, in: query, schema: { type: string }, description: slug Bộ }
+        - { name: tag, in: query, schema: { type: string }, description: slug Tag }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/KinhListResponse' } }
+
+  /kinh/{slug}:
+    get:
+      tags: [Public]
+      summary: Trang đọc Kinh — mục con đã đọc gần nhất (nếu cookie hợp lệ) hoặc mục con đầu tiên; nếu mục con/Đoạn đã lưu không còn tồn tại thì mở mục con đầu tiên còn hiệu lực
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/KinhReaderResponse' } }
+        '301': { $ref: '#/components/responses/MovedPermanently' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /kinh/{slug}/{mucSlug}:
+    get:
+      tags: [Public]
+      summary: Trang đọc Kinh — mục con theo slug (Phẩm/Tụng phẩm)
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: mucSlug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK (bao gồm toàn bộ Đoạn của mục con để SSR)
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/KinhReaderResponse' } }
+        '301': { $ref: '#/components/responses/MovedPermanently' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /truyen:
+    get:
+      tags: [Public]
+      summary: Danh sách Truyện Xuất bản
+      security: []
+      parameters:
+        - { name: chuDe, in: query, schema: { type: string }, description: slug Chủ đề }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/TruyenListResponse' } }
+
+  /truyen/{slug}:
+    get:
+      tags: [Public]
+      summary: Trang đọc Truyện (toàn bộ Đoạn)
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/TruyenDetail' } }
+        '301': { $ref: '#/components/responses/MovedPermanently' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /than-chu:
+    get:
+      tags: [Public]
+      summary: Danh sách Thần chú Xuất bản
+      security: []
+      parameters:
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: loaiChu, in: query, schema: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ThanChuListResponse' } }
+
+  /than-chu/{slug}:
+    get:
+      tags: [Public]
+      summary: Trang Thần chú (trang tĩnh một trang)
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ThanChuDetail' } }
+        '301': { $ref: '#/components/responses/MovedPermanently' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tim-kiem:
+    get:
+      tags: [Search]
+      summary: Tìm kiếm toàn văn (không dấu, sai chính tả nhẹ, gom 3 nhóm Kinh/Truyện/Thần chú)
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: group, in: query, schema: { type: string, enum: [kinh, truyen, thanchu] }, description: Chỉ định khi tải thêm một nhóm }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 20 } }
+        - { name: hePhai, in: query, schema: { type: string, enum: [DaiThua, NamTong] }, description: Chỉ áp dụng nhóm Kinh }
+        - { name: tag, in: query, schema: { type: string }, description: slug Tag (Kinh/Thần chú) }
+        - { name: chuDe, in: query, schema: { type: string }, description: Chủ đề (Truyện) }
+        - { name: loaiChu, in: query, schema: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] } }
+      responses:
+        '200':
+          description: OK — mỗi hits có title, context, snippet (`_formatted` đã escape an toàn), href tới đúng Đoạn
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/SearchResponse' } }
+        '503':
+          description: Meilisearch không khả dụng
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/Error' } }
+
+  /me/ua-thich:
+    get:
+      tags: [Me]
+      summary: Danh sách Ưa thích (kèm nhãn 'không còn công khai' nếu nội dung đã Lưu trữ/xoá)
+      parameters:
+        - { name: loaiNoiDung, in: query, schema: { type: string, enum: [Kinh, Truyen, ThanChu] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/FavoriteListResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/ua-thich/{loaiNoiDung}/{noiDungId}:
+    put:
+      tags: [Me]
+      summary: Bật Ưa thích
+      parameters:
+        - { name: loaiNoiDung, in: path, required: true, schema: { type: string, enum: [Kinh, Truyen, ThanChu] } }
+        - { name: noiDungId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã bật }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Me]
+      summary: Tắt Ưa thích
+      parameters:
+        - { name: loaiNoiDung, in: path, required: true, schema: { type: string, enum: [Kinh, Truyen, ThanChu] } }
+        - { name: noiDungId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã tắt }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/tu-kinh:
+    get:
+      tags: [Me]
+      summary: Danh sách Tủ kinh kèm số mục
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/TuKinhListResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Me]
+      summary: Tạo Tủ kinh (tối đa 20 tủ; tên ≤ 50 ký tự, không cần duy nhất)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ten], properties: { ten: { type: string, minLength: 1, maxLength: 50 } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/TuKinhSummary' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { description: 'LIMIT_EXCEEDED (đã có 20 tủ)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/tu-kinh/{id}:
+    delete:
+      tags: [Me]
+      summary: Xoá mềm Tủ kinh (chỉ gỡ liên kết thành viên)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã xoá tủ }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/tu-kinh/{id}/muc:
+    get:
+      tags: [Me]
+      summary: Danh sách mục trong Tủ kinh
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/TuKinhItemsResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Me]
+      summary: Thêm Kinh/Truyện/Thần chú vào Tủ kinh (không nhân đôi)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loaiNoiDung, noiDungId]
+              properties:
+                loaiNoiDung: { type: string, enum: [Kinh, Truyen, ThanChu] }
+                noiDungId: { type: string }
+      responses:
+        '200': { description: Đã thêm (idempotent nếu đã có) }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/tu-kinh/{id}/muc/{loaiNoiDung}/{noiDungId}:
+    delete:
+      tags: [Me]
+      summary: Gỡ một mục khỏi Tủ kinh
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: loaiNoiDung, in: path, required: true, schema: { type: string, enum: [Kinh, Truyen, ThanChu] } }
+        - { name: noiDungId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã gỡ }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/lich-tung:
+    get:
+      tags: [Me]
+      summary: Danh sách Lịch tụng của Người dùng
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/LichTungListResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Me]
+      summary: Tạo Lịch tụng (1 Kinh hoặc 1 Thần chú)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LichTungCreateRequest' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/LichTung' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/lich-tung/{id}:
+    patch:
+      tags: [Me]
+      summary: Sửa chu kỳ / Mục tiêu / trạng thái tạm dừng (không đổi Kinh/Thần chú; chỉ áp dụng từ hôm nay)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LichTungUpdateRequest' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LichTung' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Me]
+      summary: Xoá mềm Lịch tụng (giữ lịch sử bản ghi ngày)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã xoá mềm }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/hom-nay:
+    get:
+      tags: [Me]
+      summary: Danh sách mục cần tụng hôm nay theo múi giờ hồ sơ
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/HomNayResponse' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/hom-nay/{lichTungId}/bo-dem:
+    post:
+      tags: [Me]
+      summary: Thao tác Bộ đếm/Hoàn thành trên mục hôm nay (Tang/DatLai chỉ Thần chú; BoDanhDau chỉ Kinh; DanhDauXong cho cả hai)
+      parameters:
+        - { name: lichTungId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hanhDong]
+              properties:
+                hanhDong:
+                  type: string
+                  enum: [Tang, DanhDauXong, BoDanhDau, DatLai]
+                  description: '`Tang` (chỉ Thần chú): +1 không giới hạn; `DanhDauXong`: Kinh đặt Hoàn thành thủ công, Thần chú chưa Hoàn thành đặt Bộ đếm = Mục tiêu; `BoDanhDau` (chỉ Kinh): bỏ đánh dấu Hoàn thành; `DatLai` (chỉ Thần chú): Bộ đếm = 0, bỏ Hoàn thành. Sai loại mục → 400 VALIDATION_ERROR.'
+      responses:
+        '200':
+          description: Trạng thái mục sau thao tác
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/HomNayItem' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/kinh/{kinhId}/trang-thai:
+    get:
+      tags: [Me]
+      summary: Trạng thái đọc cá nhân của một Kinh (Tiến độ đọc, Highlight, Ghi chú) để hydrate trình đọc
+      parameters:
+        - { name: kinhId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ReaderPersonalState' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/truyen/{truyenId}/trang-thai:
+    get:
+      tags: [Me]
+      summary: Trạng thái cá nhân của một Truyện (Highlight, Ghi chú) để hydrate trình đọc
+      parameters:
+        - { name: truyenId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ReaderPersonalState' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/kinh/{kinhId}/tien-do:
+    put:
+      tags: [Me]
+      summary: Lưu Tiến độ đọc (mục con + Đoạn cuối đã xem; không lưu số trang)
+      parameters:
+        - { name: kinhId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mucConId, doanId]
+              properties:
+                mucConId: { type: string }
+                doanId: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderPersonalState' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/kinh/{kinhId}/muc-con/{mucConId}/doc-xong:
+    post:
+      tags: [Me]
+      summary: Đánh dấu đã đọc xong một mục con (thủ công)
+      parameters:
+        - { name: kinhId, in: path, required: true, schema: { type: string } }
+        - { name: mucConId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderPersonalState' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/highlight/{doanId}:
+    put:
+      tags: [Me]
+      summary: Bật/tắt Highlight toàn bộ Đoạn (Kinh/Truyện)
+      parameters:
+        - { name: doanId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [bat], properties: { bat: { type: boolean } } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Me]
+      summary: Tắt Highlight Đoạn
+      parameters:
+        - { name: doanId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/ghi-chu/{doanId}:
+    put:
+      tags: [Me]
+      summary: Tạo/cập nhật Ghi chú cho Đoạn (tối đa 1/Đoạn/Người dùng)
+      parameters:
+        - { name: doanId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [noiDung], properties: { noiDung: { type: string, maxLength: 5000 } } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Me]
+      summary: Xoá Ghi chú của Đoạn
+      parameters:
+        - { name: doanId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /admin/tong-quan:
+    get:
+      tags: [Admin]
+      summary: Số liệu tổng quan nội dung & Người dùng
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/AdminOverview' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/bo:
+    get:
+      tags: [Admin]
+      summary: Danh sách Bộ (admin)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Tạo Bộ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BoWriteRequest' }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/bo/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: Chi tiết Bộ (admin)
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Bộ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BoWriteRequest' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Bộ (từ chối nếu còn Kinh tham chiếu)
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/nhom-kinh:
+    get:
+      tags: [Admin]
+      summary: Cây Nhóm kinh theo Bộ Nam tông — Kinh rời
+      parameters:
+        - { name: boId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Tạo Nhóm kinh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NhomKinhWriteRequest' }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/nhom-kinh/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Nhóm kinh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NhomKinhWriteRequest' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Nhóm kinh (từ chối nếu còn nhóm con/Kinh)
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/kinh:
+    get:
+      tags: [Admin]
+      summary: Danh sách Kinh (admin) có lọc/tìm kiếm/phân trang
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: hePhai, in: query, schema: { type: string, enum: [DaiThua, NamTong] } }
+        - { name: bo, in: query, schema: { type: string } }
+        - { name: trangThai, in: query, schema: { type: string, enum: [Nhap, XuatBan, LuuTru] } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Tạo Kinh (kèm mục con & Đoạn)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KinhWriteRequest' }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/kinh/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: Chi tiết Kinh để sửa (kèm mục con, Đoạn, id)
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Cập nhật toàn bộ Kinh (form cấu trúc; gửi phienBan để chống ghi đè)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KinhWriteRequest' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Kinh (dữ liệu cá nhân giữ nguyên; ghi outbox xoá index)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/truyen:
+    get:
+      tags: [Admin]
+      summary: Danh sách Truyện (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: chuDe, in: query, schema: { type: string } }
+        - { name: trangThai, in: query, schema: { type: string, enum: [Nhap, XuatBan, LuuTru] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Admin]
+      summary: Tạo Truyện
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TruyenWriteRequest' }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/truyen/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: Chi tiết Truyện (admin)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Truyện (kèm Đoạn; gửi phienBan)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TruyenWriteRequest' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Truyện
+      responses:
+        '200': { description: OK }
+
+  /admin/chu-de:
+    get:
+      tags: [Admin]
+      summary: Danh sách Chủ đề
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Admin]
+      summary: Tạo Chủ đề
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ten], properties: { ten: { type: string }, slug: { type: string }, thuTu: { type: integer } } }
+      responses:
+        '201': { description: Đã tạo }
+
+  /admin/chu-de/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Chủ đề
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { ten: { type: string }, slug: { type: string }, thuTu: { type: integer } } }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Admin]
+      summary: Xoá Chủ đề (từ chối nếu còn Truyện tham chiếu)
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/than-chu:
+    get:
+      tags: [Admin]
+      summary: Danh sách Thần chú (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: loaiChu, in: query, schema: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: trangThai, in: query, schema: { type: string, enum: [Nhap, XuatBan, LuuTru] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Admin]
+      summary: Tạo Thần chú
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThanChuWriteRequest' }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /admin/than-chu/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: Chi tiết Thần chú (admin)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Thần chú
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThanChuWriteRequest' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Thần chú
+      responses:
+        '200': { description: OK }
+
+  /admin/tag:
+    get:
+      tags: [Admin]
+      summary: Danh sách Tag (kho chung Kinh/Thần chú)
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Admin]
+      summary: Tạo Tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ten], properties: { ten: { type: string }, slug: { type: string } } }
+      responses:
+        '201': { description: Đã tạo }
+
+  /admin/tag/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Admin]
+      summary: Cập nhật Tag (tên/slug; tham chiếu tagIds theo _id nên đổi slug không ảnh hưởng Kinh/Thần chú)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { ten: { type: string }, slug: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Admin]
+      summary: Xoá mềm Tag (từ chối 409 IN_USE nếu còn Kinh/Thần chú chưa xoá mềm tham chiếu)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/uploads/anh-bia:
+    post:
+      tags: [Admin]
+      summary: Upload ảnh bìa (nhận JPEG/PNG/WebP ≤ 5 MB; xoay theo EXIF, không phóng to ảnh nhỏ, cắt giữa 16:9 ≤ 1200×675, flatten alpha lên nền trắng, lưu JPEG; từ chối ảnh hỏng/< 64×64)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Đã lưu ảnh
+          content:
+            application/json:
+              schema: { type: object, required: [url], properties: { url: { type: string, example: /media/anh-bia/01JQ....jpg }, width: { type: integer }, height: { type: integer } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+
+  /admin/import/preview:
+    post:
+      tags: [Admin]
+      summary: Xem trước import JSON/Markdown (không ghi dữ liệu)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                loaiNoiDung: { type: string, enum: [kinh, truyen, than_chu] }
+      responses:
+        '200':
+          description: Báo cáo xem trước
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/ImportPreview' } }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /admin/import/commit:
+    post:
+      tags: [Admin]
+      summary: Ghi dữ liệu import sau khi đã xử lý lỗi/xung đột
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                loaiNoiDung: { type: string, enum: [kinh, truyen, than_chu] }
+                resolutions: { type: string, description: 'JSON string: { "resolutions": [{ "slug": "...", "hanhDong": "cap_nhat|bo_qua|tao_moi", "slugMoi": "..." }] }' }
+                expectedVersions: { type: string, description: 'JSON string lấy từ preview: mảng [{ "id": "...", "slug": "...", "phienBan": 3 }] (phienBan null với bản ghi mới). Thiếu/lệch → 409 IMPORT_STALE_PREVIEW, không ghi gì.' }
+      responses:
+        '200':
+          description: Kết quả ghi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created: { type: integer }
+                  updated: { type: integer }
+                  skipped: { type: integer }
+                  items: { type: array, items: { type: object } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '500':
+          description: IMPORT_PARTIAL_FAILURE — lỗi hệ thống giữa chừng; dừng ghi, giữ bản ghi đã ghi và trả `details` danh sách `daGhi`/`chuaGhi`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /admin/nguoi-dung:
+    get:
+      tags: [Admin]
+      summary: Danh sách Người dùng (tìm theo email/tên; lọc vai trò/trạng thái)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: vaiTro, in: query, schema: { type: string, enum: [admin, user] } }
+        - { name: biKhoa, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/nguoi-dung/{id}/khoa:
+    patch:
+      tags: [Admin]
+      summary: Khoá / mở khoá Người dùng (từ chối nếu là Admin cuối cùng)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [biKhoa], properties: { biKhoa: { type: boolean } } }
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/nguoi-dung/{id}/vai-tro:
+    patch:
+      tags: [Admin]
+      summary: Đổi vai trò user ↔ admin (từ chối nếu làm mất Admin cuối cùng)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [vaiTro], properties: { vaiTro: { type: string, enum: [admin, user] } } }
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    cookieAccess:
+      type: apiKey
+      in: cookie
+      name: __Host-sutraapp-access
+    cookieRefresh:
+      type: apiKey
+      in: cookie
+      name: __Host-sutraapp-refresh
+
+  responses:
+    BadRequest:
+      description: VALIDATION_ERROR / INVALID_TOKEN / INVALID_OAUTH_STATE
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: UNAUTHENTICATED / INVALID_CREDENTIALS
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: FORBIDDEN / ACCOUNT_LOCKED
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: NOT_FOUND
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    MovedPermanently:
+      description: Slug cũ đã được Admin đổi; chuyển hướng vĩnh viễn tới slug mới (chỉ khi nội dung đích còn Xuất bản)
+      headers:
+        Location: { schema: { type: string }, description: 'URL mới, ví dụ /api/v1/kinh/kinh-moi (Next page đổi thành URL web /kinh/kinh-moi)' }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: SLUG_TAKEN / CONFLICT / LAST_ADMIN_PROTECTED / IN_USE / GOOGLE_ACCOUNT_CONFLICT / IMPORT_CONFLICT_UNRESOLVED / IMPORT_STALE_PREVIEW
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unprocessable:
+      description: CONTENT_LIMIT_EXCEEDED / LIMIT_EXCEEDED / IMPORT_VALIDATION_FAILED
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    PayloadTooLarge:
+      description: PAYLOAD_TOO_LARGE
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    UnsupportedMediaType:
+      description: UNSUPPORTED_MEDIA_TYPE
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    RateLimited:
+      description: RATE_LIMITED (kèm Retry-After)
+      headers: { Retry-After: { schema: { type: integer } } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ServiceUnavailable:
+      description: SERVICE_UNAVAILABLE / SEARCH_UNAVAILABLE
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: 'Dữ liệu không hợp lệ.' }
+            details:
+              type: array
+              description: 'Chi tiết lỗi theo trường/dòng; với IMPORT_PARTIAL_FAILURE gồm một phần tử có daGhi/chuaGhi'
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  line: { type: integer }
+                  code: { type: string }
+                  message: { type: string }
+                  daGhi: { type: array, items: { type: object } }
+                  chuaGhi: { type: array, items: { type: object } }
+            requestId: { type: string }
+
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 128, description: 'Ít nhất 1 chữ cái và 1 chữ số; không thuộc danh sách mật khẩu phổ biến' }
+        tenHienThi: { type: string, maxLength: 80 }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        message: { type: string }
+
+    User:
+      type: object
+      required: [id, email, vaiTro, emailDaXacMinh, muiGio]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        vaiTro: { type: string, enum: [admin, user] }
+        tenHienThi: { type: string, nullable: true }
+        anhDaiDien: { type: string, nullable: true }
+        muiGio: { type: string, example: Asia/Ho_Chi_Minh }
+        emailDaXacMinh: { type: boolean }
+        coMatKhau: { type: boolean }
+        coGoogle: { type: boolean }
+        biKhoa: { type: boolean }
+
+    BoSummary:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        hePhai: { type: string, enum: [DaiThua, NamTong] }
+        mauTrinhBay: { type: string, enum: [DaiThua, NamTongKinhRoi, NamTongTieuBo] }
+        soKinh: { type: integer }
+
+    KinhSummary:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        hePhai: { type: string, enum: [DaiThua, NamTong] }
+        bo: { $ref: '#/components/schemas/BoSummary' }
+        nhanSoKinh: { type: string, description: 'Nhãn hiển thị (ghi đè hoặc tự sinh "Kinh số N")' }
+        anhBia: { type: string, nullable: true }
+        tags: { type: array, items: { type: string } }
+        soPham: { type: integer }
+
+    BoDetail:
+      type: object
+      properties:
+        bo: { $ref: '#/components/schemas/BoSummary' }
+        mauTrinhBay: { type: string, enum: [DaiThua, NamTongKinhRoi, NamTongTieuBo] }
+        danhSachKinh:
+          type: object
+          description: 'Với Đại thừa/Tiểu Bộ: { items, page, pageSize, total }. Với Nam tông — Kinh rời: cây Nhóm kinh (mảng gốc, có con) và Kinh trực tiếp dưới Bộ.'
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/KinhSummary' } }
+            page: { type: integer }
+            pageSize: { type: integer }
+            total: { type: integer }
+        cayNhomKinh:
+          type: array
+          items: { $ref: '#/components/schemas/NhomKinhNode' }
+
+    NhomKinhNode:
+      type: object
+      properties:
+        id: { type: string }
+        ten: { type: string }
+        slug: { type: string }
+        thuTu: { type: integer }
+        con:
+          type: array
+          items: { $ref: '#/components/schemas/NhomKinhNode' }
+        kinh:
+          type: array
+          items: { $ref: '#/components/schemas/KinhSummary' }
+
+    KinhListResponse:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/KinhSummary' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    Doan:
+      type: object
+      required: [id, thuTu, noiDung]
+      properties:
+        id: { type: string, description: 'ULID ổn định — anchor #doan-<id>' }
+        thuTu: { type: integer }
+        noiDung: { type: string, description: 'Markdown nhẹ đậm/nghiêng/trích dẫn' }
+        daXoa: { type: boolean, description: 'true = tombstone (chỉ admin thấy)' }
+
+    MucCon:
+      type: object
+      properties:
+        id: { type: string }
+        loai: { type: string, enum: [Pham, TungPham, ToanVan] }
+        ten: { type: string }
+        slug: { type: string, nullable: true }
+        nhanHienThi: { type: string, description: 'Nhãn đã render (ghi đè hoặc tự sinh)' }
+        thuTu: { type: integer }
+
+    MucConContent:
+      type: object
+      properties:
+        mucCon: { $ref: '#/components/schemas/MucCon' }
+        doan: { type: array, items: { $ref: '#/components/schemas/Doan' } }
+
+    KinhReaderResponse:
+      type: object
+      properties:
+        kinh:
+          type: object
+          properties:
+            id: { type: string }
+            slug: { type: string }
+            ten: { type: string }
+            hePhai: { type: string, enum: [DaiThua, NamTong] }
+            mauTrinhBay: { type: string, enum: [DaiThua, NamTongKinhRoi, NamTongTieuBo] }
+            bo: { type: object, properties: { ten: { type: string }, slug: { type: string } } }
+            nhomKinhToTien: { type: array, items: { type: object, properties: { ten: { type: string }, slug: { type: string } } } }
+            nhanSoKinh: { type: string }
+            anhBia: { type: string, nullable: true }
+            tags: { type: array, items: { type: string } }
+        mucCons: { type: array, items: { $ref: '#/components/schemas/MucCon' } }
+        mucConHienTai: { $ref: '#/components/schemas/MucConContent' }
+        mucConTruoc: { type: object, nullable: true, properties: { slug: { type: string }, ten: { type: string } } }
+        mucConKe: { type: object, nullable: true, properties: { slug: { type: string }, ten: { type: string } } }
+        kinhKeTiep: { type: object, nullable: true, properties: { slug: { type: string }, ten: { type: string } }, description: 'Chỉ có với Kinh chỉ có Toàn văn; dùng cho liên kết "Kinh kế tiếp"' }
+        khach: { type: boolean, description: 'true nếu request không có phiên hợp lệ' }
+
+    TruyenSummary:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        chuDe: { type: array, items: { type: string }, description: 'slug Chủ đề' }
+        nguonTrichDan: { type: string, nullable: true }
+        anhBia: { type: string, nullable: true }
+
+    TruyenListResponse:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TruyenSummary' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    TruyenDetail:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        chuDe: { type: array, items: { type: string }, description: 'slug Chủ đề' }
+        nguonTrichDan: { type: string, nullable: true }
+        anhBia: { type: string, nullable: true }
+        doan: { type: array, items: { $ref: '#/components/schemas/Doan' } }
+
+    ThanChuSummary:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        loaiChu: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] }
+        loiChuPreview: { type: string }
+        soLanGoiY: { type: integer }
+        tags: { type: array, items: { type: string } }
+        anhBia: { type: string, nullable: true }
+
+    ThanChuListResponse:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ThanChuSummary' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    ThanChuDetail:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        ten: { type: string }
+        loaiChu: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] }
+        loiChu: { type: string, description: 'Giữ nguyên xuống dòng' }
+        yNghiaCongDung: { type: string }
+        cachTung: { type: string }
+        soLanGoiY: { type: integer }
+        nguon: { type: string }
+        tags: { type: array, items: { type: string } }
+        anhBia: { type: string, nullable: true }
+        kinhLienQuan:
+          type: object
+          nullable: true
+          properties: { id: { type: string }, slug: { type: string }, ten: { type: string }, anhBia: { type: string, nullable: true } }
+
+    HomeResponse:
+      type: object
+      properties:
+        cauKinhMoiNgay:
+          type: object
+          nullable: true
+          properties:
+            ngay: { type: string, example: '2026-12-18' }
+            doan: { $ref: '#/components/schemas/Doan' }
+            kinh: { type: object, properties: { slug: { type: string }, ten: { type: string } } }
+            mucCon: { type: object, properties: { slug: { type: string }, ten: { type: string } } }
+            href: { type: string, example: '/kinh/kinh-phap-hoa/pham-phuong-tien#doan-01JQ...' }
+        bo: { type: array, items: { $ref: '#/components/schemas/BoSummary' } }
+        kinhMoi: { type: array, items: { $ref: '#/components/schemas/KinhSummary' } }
+        truyenMoi: { type: array, items: { $ref: '#/components/schemas/TruyenSummary' } }
+        thanChu: { type: array, items: { $ref: '#/components/schemas/ThanChuSummary' } }
+
+    SearchHit:
+      type: object
+      properties:
+        title: { type: string }
+        context: { type: string }
+        snippetHtml: { type: string, description: 'Trích đoạn đã escape + thẻ <mark> an toàn' }
+        href: { type: string }
+        loaiNoiDung: { type: string, enum: [Kinh, Truyen, ThanChu] }
+        hePhai: { type: string, nullable: true }
+
+    SearchGroup:
+      type: object
+      properties:
+        total: { type: integer }
+        hits: { type: array, items: { $ref: '#/components/schemas/SearchHit' } }
+
+    SearchResponse:
+      type: object
+      properties:
+        q: { type: string }
+        page: { type: integer }
+        pageSize: { type: integer }
+        kinh: { $ref: '#/components/schemas/SearchGroup' }
+        truyen: { $ref: '#/components/schemas/SearchGroup' }
+        thanchu: { $ref: '#/components/schemas/SearchGroup' }
+
+    FavoriteItem:
+      type: object
+      properties:
+        loaiNoiDung: { type: string, enum: [Kinh, Truyen, ThanChu] }
+        noiDungId: { type: string }
+        tieuDe: { type: string }
+        slug: { type: string }
+        href: { type: string, nullable: true, description: 'null nếu nội dung không còn công khai' }
+        conCongKhai: { type: boolean }
+        nhanTrangThai: { type: string, nullable: true, example: 'không còn công khai' }
+        anhBia: { type: string, nullable: true }
+        meta: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    FavoriteListResponse:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/FavoriteItem' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    TuKinhSummary:
+      type: object
+      properties: { id: { type: string }, ten: { type: string }, soMuc: { type: integer }, createdAt: { type: string, format: date-time } }
+
+    TuKinhListResponse:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TuKinhSummary' } }
+        gioiHan: { type: integer, example: 20 }
+
+    TuKinhItemsResponse:
+      type: object
+      properties:
+        tuKinh: { $ref: '#/components/schemas/TuKinhSummary' }
+        items: { type: array, items: { $ref: '#/components/schemas/FavoriteItem' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    LichTungCreateRequest:
+      type: object
+      required: [loaiNoiDung, noiDungId, chuKy]
+      properties:
+        loaiNoiDung: { type: string, enum: [Kinh, ThanChu] }
+        noiDungId: { type: string }
+        chuKy:
+          type: object
+          required: [loai]
+          properties:
+            loai: { type: string, enum: [HangNgay, CacThu] }
+            cacThu: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, description: 'Bắt buộc >= 1 phần tử khi loai = CacThu' }
+        ngayBatDau: { type: string, format: date, description: 'Mặc định hôm tạo theo múi giờ hồ sơ' }
+        mucTieu: { type: integer, minimum: 1, maximum: 100000, description: 'Bắt buộc với Thần chú; mặc định = Số lần gợi ý của Thần chú' }
+
+    LichTungUpdateRequest:
+      type: object
+      properties:
+        chuKy:
+          type: object
+          properties:
+            loai: { type: string, enum: [HangNgay, CacThu] }
+            cacThu: { type: array, items: { type: integer, minimum: 1, maximum: 7 } }
+        mucTieu: { type: integer, minimum: 1, maximum: 100000, description: 'Chỉ với Thần chú; áp dụng từ hôm nay' }
+        trangThai: { type: string, enum: [HoatDong, TamDung] }
+
+    LichTung:
+      type: object
+      properties:
+        id: { type: string }
+        loaiNoiDung: { type: string, enum: [Kinh, ThanChu] }
+        noiDungId: { type: string }
+        tieuDe: { type: string }
+        href: { type: string }
+        chuKy:
+          type: object
+          properties:
+            loai: { type: string, enum: [HangNgay, CacThu] }
+            cacThu: { type: array, items: { type: integer } }
+        ngayBatDau: { type: string, format: date }
+        mucTieu: { type: integer, nullable: true }
+        trangThai: { type: string, enum: [HoatDong, TamDung] }
+
+    LichTungListResponse:
+      type: object
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/LichTung' } } }
+
+    HomNayItem:
+      type: object
+      properties:
+        lichTungId: { type: string }
+        loaiNoiDung: { type: string, enum: [Kinh, ThanChu] }
+        noiDungId: { type: string }
+        tieuDe: { type: string }
+        href: { type: string }
+        ngay: { type: string, format: date }
+        hoanThanh: { type: boolean }
+        boDem: { type: integer, nullable: true, description: 'Chỉ Thần chú' }
+        mucTieu: { type: integer, nullable: true, description: 'Chỉ Thần chú' }
+        danhDauThuCong: { type: boolean, nullable: true }
+
+    HomNayResponse:
+      type: object
+      properties:
+        ngay: { type: string, format: date }
+        muiGio: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/HomNayItem' } }
+
+    ReaderPersonalState:
+      type: object
+      properties:
+        tienDo:
+          type: object
+          nullable: true
+          properties:
+            mucConId: { type: string }
+            doanId: { type: string }
+            mucConDaXong: { type: array, items: { type: object, properties: { mucConId: { type: string }, xongLuc: { type: string, format: date-time } } } }
+        highlights:
+          type: array
+          items:
+            type: object
+            properties:
+              doanId: { type: string }
+              conTonTai: { type: boolean, description: 'false nếu Đoạn đã bị xoá/tombstone' }
+              thongBao: { type: string, nullable: true, example: 'đoạn không còn trong nội dung' }
+        ghiChu:
+          type: array
+          items:
+            type: object
+            properties:
+              doanId: { type: string }
+              noiDung: { type: string }
+              capNhatLuc: { type: string, format: date-time }
+              conTonTai: { type: boolean }
+              thongBao: { type: string, nullable: true, example: 'đoạn không còn trong nội dung' }
+
+    BoWriteRequest:
+      type: object
+      required: [ten, hePhai]
+      properties:
+        ten: { type: string }
+        slug: { type: string }
+        hePhai: { type: string, enum: [DaiThua, NamTong] }
+        mauTrinhBay: { type: string, enum: [DaiThua, NamTongKinhRoi, NamTongTieuBo] }
+        thuTu: { type: integer }
+
+    NhomKinhWriteRequest:
+      type: object
+      required: [boId, ten]
+      properties:
+        boId: { type: string }
+        chaId: { type: string, nullable: true }
+        ten: { type: string }
+        slug: { type: string }
+        thuTu: { type: integer }
+
+    KinhWriteRequest:
+      type: object
+      required: [ten, boId, mucCons]
+      properties:
+        ten: { type: string }
+        slug: { type: string }
+        boId: { type: string }
+        nhomKinhId: { type: string, nullable: true }
+        nhanSoKinh: { type: string, nullable: true }
+        tagIds: { type: array, items: { type: string } }
+        anhBia: { type: string, nullable: true }
+        trangThai: { type: string, enum: [Nhap, XuatBan, LuuTru] }
+        thuTu: { type: integer }
+        phienBan: { type: integer, description: 'Bắt buộc khi cập nhật (optimistic concurrency)' }
+        mucCons:
+          type: array
+          items:
+            type: object
+            required: [loai, ten, thuTu, doan]
+            properties:
+              id: { type: string, description: 'Có khi cập nhật mục con hiện có' }
+              loai: { type: string, enum: [Pham, TungPham, ToanVan] }
+              ten: { type: string }
+              nhanGhiDe: { type: string, nullable: true }
+              slug: { type: string, nullable: true }
+              thuTu: { type: integer }
+              doan:
+                type: array
+                items:
+                  type: object
+                  required: [noiDung]
+                  properties:
+                    id: { type: string, description: 'ULID Đoạn hiện có để giữ neo; bỏ trống nếu Đoạn mới' }
+                    noiDung: { type: string }
+
+    TruyenWriteRequest:
+      type: object
+      required: [ten, doan]
+      properties:
+        ten: { type: string }
+        slug: { type: string }
+        nguonTrichDan: { type: string, nullable: true }
+        chuDe: { type: array, items: { type: string }, description: 'mảng slug Chủ đề đã tồn tại' }
+        anhBia: { type: string, nullable: true }
+        trangThai: { type: string, enum: [Nhap, XuatBan, LuuTru] }
+        thuTu: { type: integer }
+        phienBan: { type: integer }
+        doan: { type: array, items: { type: object, required: [noiDung], properties: { id: { type: string }, noiDung: { type: string } } } }
+
+    ThanChuWriteRequest:
+      type: object
+      required: [ten, loaiChu, loiChu, soLanGoiY]
+      properties:
+        ten: { type: string }
+        slug: { type: string }
+        loaiChu: { type: string, enum: [ThanChu, DaLaNi, ChanNgon] }
+        loiChu: { type: string, maxLength: 20000 }
+        yNghiaCongDung: { type: string, maxLength: 20000 }
+        cachTung: { type: string, maxLength: 20000 }
+        soLanGoiY: { type: integer, minimum: 1, maximum: 100000 }
+        nguon: { type: string, maxLength: 20000 }
+        kinhLienQuanId: { type: string, nullable: true }
+        tagIds: { type: array, items: { type: string } }
+        anhBia: { type: string, nullable: true }
+        trangThai: { type: string, enum: [Nhap, XuatBan, LuuTru] }
+        thuTu: { type: integer }
+        phienBan: { type: integer }
+
+    AdminOverview:
+      type: object
+      properties:
+        kinh: { type: object, properties: { tong: { type: integer }, nhap: { type: integer }, xuatBan: { type: integer }, luuTru: { type: integer } } }
+        truyen: { type: object, properties: { tong: { type: integer }, nhap: { type: integer }, xuatBan: { type: integer }, luuTru: { type: integer } } }
+        thanChu: { type: object, properties: { tong: { type: integer }, nhap: { type: integer }, xuatBan: { type: integer }, luuTru: { type: integer } } }
+        nguoiDung: { type: object, properties: { tong: { type: integer }, dangHoatDong: { type: integer }, biKhoa: { type: integer } } }
+
+    ImportPreview:
+      type: object
+      properties:
+        preview:
+          type: object
+          properties:
+            dinhDang: { type: string, enum: [json, markdown] }
+            loaiNoiDung: { type: string, enum: [kinh, truyen, than_chu] }
+            tongBanGhi: { type: integer }
+            seTaoMoi: { type: integer }
+            seCapNhat: { type: integer }
+            seBoQua: { type: integer }
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  thuTu: { type: integer }
+                  id: { type: string, nullable: true }
+                  khoa: { type: string, description: 'slug hoặc khóa bản ghi' }
+                  hanhDong: { type: string }
+                  phienBan: { type: integer, nullable: true, description: 'phienBan hiện tại của bản ghi sẽ cập nhật; null nếu tạo mới' }
+                  xungDotSlug: { type: boolean }
+                  slugHienCo: { type: string, nullable: true }
+            loi:
+              type: array
+              items:
+                type: object
+                properties: { thuTu: { type: integer }, line: { type: integer }, duongDan: { type: string }, ma: { type: string }, thongDiep: { type: string } }
+            xungDot:
+              type: array
+              items:
+                type: object
+                properties:
+                  thuTu: { type: integer }
+                  slug: { type: string }
+                  loaiNoiDung: { type: string }
+                  idHienCo: { type: string }
+                  luaChon: { type: array, items: { type: string, enum: [cap_nhat, bo_qua, tao_moi] } }
+            coTheGhi: { type: boolean }
