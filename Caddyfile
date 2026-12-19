@@ -1,0 +1,41 @@
+{
+	admin off
+}
+
+# Một origin duy nhất: /api/* -> Go, /media/* -> volume uploads (read-only), còn lại -> Next.js.
+# SITE_ADDRESS=localhost dùng CA nội bộ (tls internal); tên miền thật đặt CADDY_TLS_ISSUER thành email ACME.
+{$SITE_ADDRESS:localhost} {
+	tls {$CADDY_TLS_ISSUER:internal}
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		# Giới hạn body 6 MB cho upload ảnh bìa và import nội dung.
+		@large_body path /api/v1/admin/uploads/* /api/v1/admin/import/*
+		request_body @large_body {
+			max_size 6MB
+		}
+
+		reverse_proxy server:8080 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
+	handle_path /media/* {
+		root * /srv/uploads
+		file_server
+		header Cache-Control "public, max-age=86400"
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+}
