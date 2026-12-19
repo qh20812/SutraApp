@@ -30,7 +30,7 @@
 | 401 | `UNAUTHENTICATED` | Thiếu access token hợp lệ, hết hạn, phiên bị thu hồi | Client gọi single-flight `/auth/refresh` rồi thử lại; nếu vẫn lỗi → nhắc đăng nhập |
 | 401 | `INVALID_CREDENTIALS` | Sai email hoặc mật khẩu | Thông báo chung "Email hoặc mật khẩu không đúng." |
 | 401 | `REFRESH_REUSE_DETECTED` | Refresh token cũ bị dùng lại; hệ thống đã thu hồi cả họ phiên | Xoá trạng thái đăng nhập cục bộ, chuyển tới đăng nhập kèm thông báo phiên hết hạn |
-| 403 | `ACCOUNT_LOCKED` | Người dùng bị Admin khoá (khi đăng nhập/làm mới phiên) | "Tài khoản của bạn đã bị tạm khoá. Vui lòng liên hệ quản trị viên." |
+| 403 | `ACCOUNT_LOCKED` | Người dùng bị Admin khoá (khi đăng nhập/làm mới phiên) | "Tài khoản của bạn đã bị tạm khoá. Vui lòng liên hệ Admin." |
 | 403 | `FORBIDDEN` | Người dùng/Khách truy cập tài nguyên chỉ Admin hoặc thao tác không được phép | Trang 403 thân thiện hoặc chuyển hướng |
 | 404 | `NOT_FOUND` | Không tìm thấy tài nguyên hoặc nội dung không công khai với người đọc | Trang 404 thân thiện; không phân biệt Nháp/Lưu trữ/xoá với người đọc |
 | 405 | `METHOD_NOT_ALLOWED` | Sai HTTP method | — |

@@ -137,11 +137,11 @@ specs/001-sutraapp-mvp/
 │   │   ├── layout/              # TopNav, MobileBottomTabs, UserMenu, AdminSidebar, ThemeToggle, ReducedTransparencyToggle
 │   │   ├── reader/              # ReaderShell (Cuộn/Sách), BookView, PageFlip, ReaderToolbar, TocPopover, DoanBubble, NoteEditor, FinishButton
 │   │   ├── library/             # KinhTree, KinhList, TruyenGrid, ThanChuGrid, Filters
-│   │   ├── personal/            # TodayList, ThanChuCounter, TuKinhPicker, ScheduleForm, FavoriteButton
+│   │   ├── personal/            # HomNayList, ThanChuBoDemNhanh, TuKinhPicker, ScheduleForm, FavoriteButton
 │   │   └── admin/               # DataTable, KinhEditorForm, KinhPreview, TruyenEditorForm, ThanChuEditorForm, ImportWizard, CoverUpload, TagPicker, TreeEditor
 │   ├── lib/
 │   │   ├── api/                 # fetch client (browser: /api/v1; SSR: API_INTERNAL_URL + forward cookie), typed per OpenAPI
-│   │   ├── auth/                # AuthProvider/AuthGate, single-flight refresh (Web Locks/BroadcastChannel fallback)
+│   │   ├── auth/                # AuthProvider/AuthGate, requireLogin/pending-action, single-flight refresh (Web Locks/BroadcastChannel fallback)
 │   │   ├── reader/              # measure/pagination (mirror, Range.crop), anchors, localStorage prefs, mode state
 │   │   └── format.ts, labels.ts # ngày/múi giờ, nhãn hiển thị, markdown render an toàn
 │   ├── styles/
@@ -366,7 +366,7 @@ Chi tiết đầy đủ ở [research.md](./research.md). Các quyết định c
   - **Tiến độ & đánh dấu**: khi Đoạn đầu tiên đang xem thay đổi (debounce) gọi `PUT /me/kinh/{kinhId}/tien-do` nếu đăng nhập; trạng thái `dangLuu` hiển thị nhẹ; nút "Đã đọc xong Phẩm/Tụng phẩm/Kinh" gọi `POST .../doc-xong` (thêm mục con vào `mucConDaXong`); nếu đã xong đổi nhãn "Đã đọc xong" + icon check, có thể đọc lại. Khi mục con/Đoạn đã lưu trong tiến độ bị xoá, server/trang mở lại Kinh theo quy tắc FR-033 (mục con đầu tiên còn hiệu lực); UI bỏ qua mốc mồ côi khi hiển thị.
   - **Highlight/Ghi chú**: sau hydrate gọi `/me/kinh/{kinhId}/trang-thai` (nếu đăng nhập) để lấy highlights/notes; Đoạn có Highlight hiển thị nền `--highlight-wash` + viền trái; bong bóng/sheet cập nhật lạc quan, gọi API, rollback + toast lỗi nếu lỗi; ghi chú lưu debounce hoặc nút "Lưu ghi chú"; Đoạn mồ côi (API trả trong `ghiChu`/`highlights` có `conTonTai=false`) hiển thị trong mục "Neo đã mất" ở cuối/đầu trang hoặc popover thông báo "đoạn không còn trong nội dung" kèm nút xoá.
   - **Truyện**: dùng cùng `ReaderShell` nhưng không có danh sách mục con, không tiến độ/đọc xong, không Lịch tụng; hydrate Highlight/Ghi chú qua `GET /me/truyen/{truyenId}/trang-thai`; dải chạy tên truyện; dừng ở cuối Truyện.
-  - **Thần chú**: trang riêng (không ReaderShell sách); `ThanChuCounter` state cục bộ reset khi mount/reload; `FavoriteButton`, `AddToTuKinhButton` (mở sheet chọn tủ; nếu khách → modal nhắc đăng nhập), `ScheduleForm` (modal; Mục tiêu mặc định `soLanGoiY`, gợi ý nhanh 3/7/21/108).
+  - **Thần chú**: trang riêng (không ReaderShell sách); `ThanChuBoDemNhanh` state cục bộ reset khi mount/reload; `FavoriteButton`, `AddToTuKinhButton` (mở sheet chọn tủ), `ScheduleForm` (modal; Mục tiêu mặc định `soLanGoiY`, gợi ý nhanh 3/7/21/108). Mọi hành động cá nhân khi Khách dùng `requireLogin` để mở nhắc đăng nhập, không gửi request `/me` ẩn danh và tiếp tục hành động sau đăng nhập.
 
 ### Admin UI (client components)
 

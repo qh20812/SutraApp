@@ -276,7 +276,7 @@ trùng; khoá tài khoản và kiểm tra hiệu lực tức thì.
 Người dùng đánh dấu Ưa thích Kinh/Truyện/Thần chú, tạo và quản lý tối đa 20 Tủ kinh (tên tối đa 50 ký
 tự), thêm Kinh/Truyện/Thần chú vào một hoặc nhiều tủ, gỡ khỏi tủ hoặc xoá tủ.
 
-**Why this priority**: Là cách lưu trữ nội dung yêu thích hằng ngày, nền tảng cho thói quen tu học.
+**Why this priority**: Là cách lưu trữ nội dung yêu thích hằng ngày, nền tảng cho việc tu học hằng ngày.
 
 **Independent Test**: Với một Người dùng đã đăng nhập và các nội dung Xuất bản thuộc ba loại, thao tác
 Ưa thích, tạo tủ, thêm mục vào nhiều tủ, kiểm tra chống trùng/giới hạn, xoá tủ và kiểm tra dữ liệu liên
@@ -330,7 +330,7 @@ sửa Mục tiêu/chu kỳ giữa chừng, tạm dừng/xoá mềm và hai lịc
    **When** bấm "Đánh dấu đã tụng xong", **Then** Bộ đếm được đặt bằng Mục tiêu và mục Hoàn thành; **When**
    bấm "Đặt lại", **Then** Bộ đếm về 0 và mục không còn Hoàn thành trong ngày đó.
 6. **Given** Người dùng đã có lịch sử ngày hôm qua của Lịch tụng Thần chú, **When** sửa Mục tiêu hoặc chu
-   kỳ, **Then** thay đổi chỉ áp dụng từ hôm nay; số lần đã đếm và trạng thái Hoàn thành các ngày trước giữ
+   kỳ, **Then** thay đổi chỉ áp dụng từ hôm nay; Bộ đếm và trạng thái Hoàn thành các ngày trước giữ
    nguyên; **When** Admin sửa Số lần gợi ý của Thần chú, **Then** Mục tiêu của các Lịch tụng đã tạo không
    tự đổi.
 7. **Given** Người dùng muốn đổi Kinh/Thần chú của một Lịch tụng đã tạo, **When** mở form sửa, **Then**
@@ -742,7 +742,7 @@ dung mẫu.
   là hôm tạo); lịch tạm dừng hoặc xoá mềm MUST không sinh mục trong Hôm nay nhưng vẫn giữ lịch sử.
 - **FR-056**: Sau khi tạo Lịch tụng, Người dùng KHÔNG được đổi Kinh/Thần chú gắn với lịch (muốn đổi phải
   tạo lịch mới và xoá mềm lịch cũ); sửa Mục tiêu hoặc chu kỳ MUST chỉ áp dụng từ hôm nay, KHÔNG tính lại
-  số lần đã đếm và trạng thái Hoàn thành của các ngày trước.
+  Bộ đếm và trạng thái Hoàn thành của các ngày trước.
 - **FR-057**: Với Lịch tụng Thần chú, Người dùng MUST đặt Mục tiêu số lần/ngày (gợi ý 3, 7, 21, 108 hoặc
   tự nhập số nguyên dương; mặc định lấy Số lần gợi ý của Thần chú tại thời điểm tạo); Admin sửa Số lần gợi
   ý của Thần chú KHÔNG được tự động thay đổi Mục tiêu của các Lịch tụng đã tạo.
@@ -934,7 +934,8 @@ dung mẫu.
   đoạn 2 và KHÔNG được triển khai trong MVP: Hỏi SutraApp/AI, tìm kiếm ngữ nghĩa, audio tụng, thống kê tu
   học, xuất PDF/EPUB, bình luận, đa ngôn ngữ giao diện/đối chiếu bản dịch, cộng tác viên gửi Truyện, nhắc
   nhở email/push, streak, tự xoá tài khoản, xuất dữ liệu cá nhân. MVP chỉ chuẩn bị sẵn interface
-  `AIProvider` và thiết kế pipeline embedding cho Hỏi SutraApp giai đoạn 2.
+  `AIProvider` + `MockProvider` và thiết kế pipeline embedding (tài liệu, chưa tạo collection/worker) cho
+  Hỏi SutraApp giai đoạn 2; trang `/hoi-dap` là placeholder tĩnh, noindex, không gọi AI, không có nút nổi.
 - **Thuật ngữ**: Mọi thuật ngữ dùng theo `GLOSSARY.md`; `GLOSSARY.md` và các ADR đã chấp nhận là nguồn sự
   thật. Không có thực thể Bản dịch hay trường ngôn ngữ; không thêm tên Pali/Hán vào nội dung hoặc đầu đề.
 - **Cấu trúc nội dung**: Hệ phái là thuộc tính của Bộ (Đại thừa, Nam tông); ba mẫu trình bày được xác định

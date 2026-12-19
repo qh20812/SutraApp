@@ -12,6 +12,8 @@ Added sections:
 - Development Workflow & Quality Gates (thay placeholder [SECTION_3_NAME])
 Removed sections: Không có (các placeholder của template đã được thay thế hoàn toàn)
 Follow-up TODOs: Không có
+Cập nhật 2026-12-19 (PATCH 1.0.0 → 1.0.1): cập nhật ví dụ số ADR mới trong Development Workflow
+  thành `0013-...` trở đi do đã có ADR 0008–0012; không đổi nguyên tắc.
 Ghi chú đối chiếu: Đã đọc AGENTS.md, GLOSSARY.md và toàn bộ docs/adr/0001–0012 trong repo.
   ADR 0008–0012 làm rõ/bổ sung ADR 0002, 0004, 0006 (chuẩn hoá Meilisearch tích hợp, xác thực/phiên,
   MongoDB replica set, biên cuối Kinh/font, glass mặc định gần đục + Giảm trong suốt); không phát hiện
@@ -166,7 +168,7 @@ và thiết kế pipeline embedding cho giai đoạn 2 (ADR 0007).
   `diagnosing-bugs`, `improve-codebase-architecture`, `retro`) vẫn áp dụng song song.
 - Nguồn sự thật: `GLOSSARY.md` là ngôn ngữ miền nghiệp vụ (không chứa quyết định kỹ thuật);
   `docs/adr/*.md` là các quyết định kỹ thuật đã chốt (`Status: accepted`), thắng trí nhớ hay suy đoán.
-  Quyết định mới hoặc thay đổi quyết định cũ PHẢI thêm ADR mới đánh số tiếp (`0008-...`, `0009-...`),
+  Quyết định mới hoặc thay đổi quyết định cũ PHẢI thêm ADR mới đánh số tiếp (`0013-...` trở đi; hiện đã có 0001–0012),
   giữ frontmatter `Status:` và viết bằng tiếng Việt; KHÔNG sửa âm thầm nội dung ADR cũ. Thuật ngữ mới
   PHẢI được thêm vào `GLOSSARY.md`. `AGENTS.md` tổng hợp ràng buộc đang hiệu lực; `SKILL-AND-PROMPT.md`
   chỉ là sổ tay thực thi cục bộ, không commit và không phải nguồn quyết định.
@@ -193,4 +195,4 @@ khi làm rõ câu chữ/sửa lỗi không đổi ngữ nghĩa. **Rà soát tuâ
 uỷ quyền rà soát định kỳ và trước mỗi mốc bàn giao; mọi trường hợp không tuân thủ phải được ghi nhận, xử lý
 hoặc hợp thức hoá bằng ADR/sửa đổi hiến pháp.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.0.1 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-19
