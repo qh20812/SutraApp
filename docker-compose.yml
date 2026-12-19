@@ -1,0 +1,254 @@
+name: sutraapp
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - uploads:/srv/uploads:ro
+    depends_on:
+      server:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 443"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      GIN_MODE: release
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      APP_BASE_URL: ${APP_BASE_URL:-https://localhost}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://localhost}
+      MONGO_URI: ${MONGO_URI:-mongodb://sutraapp:doi-mat-khau-manh@mongodb:27017/sutraapp?authSource=admin&replicaSet=rs0}
+      MONGO_DATABASE: ${MONGO_DATABASE:-sutraapp}
+      MEILI_URL: ${MEILI_URL:-http://meilisearch:7700}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-doi-mat-khau-meili-toi-thieu-16-byte}
+      MEILI_INDEX: ${MEILI_INDEX:-sutraapp}
+      JWT_SECRET: ${JWT_SECRET:-chuoi-bi-mat-toi-thieu-32-byte-ngau-nhien}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-720h}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      MAILER_DRIVER: ${MAILER_DRIVER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-SutraApp <no-reply@sutraapp.local>}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-none}
+      SMTP_TIMEOUT: ${SMTP_TIMEOUT:-10s}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-https://localhost/api/v1/auth/google/callback}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/data/uploads}
+      MAX_COVER_BYTES: ${MAX_COVER_BYTES:-5242880}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@sutraapp.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-MatKhauAdmin123}
+      SEED_SAMPLE_CONTENT: ${SEED_SAMPLE_CONTENT:-true}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      mongodb-init:
+        condition: service_completed_successfully
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/v1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    expose:
+      - "8080"
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://server:8080/api/v1}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://localhost}
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    expose:
+      - "3000"
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  mongodb:
+    image: mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: unless-stopped
+    command:
+      - mongod
+      - --replSet
+      - rs0
+      - --bind_ip_all
+      - --auth
+      - --keyFile
+      - /etc/mongo/keyfile
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-sutraapp}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-doi-mat-khau-manh}
+    volumes:
+      - mongo-data:/data/db
+      - mongo-keyfile:/etc/mongo:ro
+    depends_on:
+      mongodb-keyfile:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host 127.0.0.1 --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  mongodb-keyfile:
+    image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+    restart: "no"
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -s /mongo-keyfile/keyfile ]; then
+          head -c 756 /dev/urandom | base64 > /mongo-keyfile/keyfile
+          chmod 400 /mongo-keyfile/keyfile
+          chown 999:999 /mongo-keyfile/keyfile
+        fi
+    volumes:
+      - mongo-keyfile:/mongo-keyfile
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  mongodb-init:
+    image: mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: "no"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-sutraapp}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-doi-mat-khau-manh}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mongosh --quiet --host mongodb --port 27017 \
+          -u "$$MONGO_INITDB_ROOT_USERNAME" \
+          -p "$$MONGO_INITDB_ROOT_PASSWORD" \
+          --authenticationDatabase admin \
+          --eval '
+            try {
+              rs.status();
+            } catch (e) {
+              rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "mongodb:27017" }] });
+            }
+            for (let i = 0; i < 60; i++) {
+              if (db.hello().isWritablePrimary) { quit(0); }
+              sleep(1000);
+            }
+            quit(1);
+          '
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-doi-mat-khau-meili-toi-thieu-16-byte}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili-data:/meili_data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:7700/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    expose:
+      - "7700"
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    profiles: ["dev"]
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/livez || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    expose:
+      - "1025"
+    networks:
+      - sutraapp
+    logging: *default-logging
+
+volumes:
+  mongo-data:
+  mongo-keyfile:
+  meili-data:
+  uploads:
+  caddy-data:
+  caddy-config:
+
+networks:
+  sutraapp:
+    name: sutraapp
