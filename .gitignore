@@ -6,10 +6,31 @@ dist/
 build/
 .next/
 out/
+server/bin/
 
 # Environment
 .env
 .env.*
+!.env.example
+
+# Go build/test artifacts
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+server/tmp/
+
+# Web test/build artifacts
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/.turbo/
+*.tsbuildinfo
+
+# Container/backup data
+uploads/
+backups/
 
 # Logs
 *.log
