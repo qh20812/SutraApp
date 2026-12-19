@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"sutraapp/internal/httpapi"
+	"sutraapp/server/internal/httpapi"
 )
 
 func TestHealthEndpoints(t *testing.T) {
