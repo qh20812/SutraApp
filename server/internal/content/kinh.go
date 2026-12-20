@@ -291,15 +291,7 @@ func uniqueSlugInSet(base string, used map[string]bool) string {
 }
 
 func (s *KinhService) enqueueTimKiem(ctx context.Context, kinhID bson.ObjectID, hanhDong string) error {
-	_, err := s.queue.Enqueue(ctx, outbox.LoaiTimKiem, map[string]any{
-		"loaiNoiDung": "Kinh",
-		"noiDungId":   kinhID.Hex(),
-		"hanhDong":    hanhDong,
-	})
-	if err != nil {
-		return fmt.Errorf("enqueue TimKiem Kinh: %w", err)
-	}
-	return nil
+	return enqueueSearchOutbox(ctx, s.queue, LoaiNoiDungKinh, kinhID, hanhDong)
 }
 
 func (s *KinhService) Create(ctx context.Context, in KinhInput) (KinhDetail, error) {
