@@ -66,8 +66,8 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T022 Implement `Mailer` interface, `SMTPMailer` (go-mail), `LogMailer` and base Vietnamese templates in `server/internal/mailer/mailer.go`, `server/internal/mailer/smtp.go`, `server/internal/mailer/base_template.go`
 - [X] T023 [P] [TDD] Write failing LocalStorage and image-cover tests with fixtures for EXIF orientation, 16:9 center crop, no upscaling, alpha flattened to white, JPEG Q85, corrupt/<64×64 rejection in `server/internal/storage/storage_test.go`, `server/internal/storage/image_test.go`, `server/internal/storage/testdata/`
 - [X] T024 Implement `Storage` interface, `LocalStorage` with path-traversal protection and cover image pipeline in `server/internal/storage/storage.go`, `server/internal/storage/local.go`, `server/internal/storage/image.go`
-- [ ] T025 [P] [TDD] Write failing tests for in-memory rate limiter windows, keys, `Retry-After` and bounded cleanup in `server/internal/ratelimit/ratelimit_test.go`
-- [ ] T026 Implement rate limiter in `server/internal/ratelimit/ratelimit.go`
+- [X] T025 [P] [TDD] Write failing tests for in-memory rate limiter windows, keys, `Retry-After` and bounded cleanup in `server/internal/ratelimit/ratelimit_test.go`
+- [X] T026 Implement rate limiter in `server/internal/ratelimit/ratelimit.go`
 - [ ] T027 [P] [TDD] Write failing middleware/error tests for Error envelope, request ID, recovery, security headers, trusted proxy and Origin/CSRF checks in `server/internal/httpapi/error_test.go`, `server/internal/httpapi/middleware_test.go`
 - [ ] T028 Implement error writer and Gin middleware (`RequestID`, `Recovery`, `Logger`, `SecurityHeaders`, `OriginCSRF`, rate-limit hook, `SetTrustedProxies`) in `server/internal/httpapi/errors.go`, `server/internal/httpapi/middleware.go`
 - [ ] T029 [P] [TDD] Write failing tests for default-deny auth guard, Admin-only enforcement and test principal injection helper in `server/internal/auth/principal_test.go`
