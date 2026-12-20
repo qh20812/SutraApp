@@ -8,7 +8,10 @@ TEST_MEILI_URL ?= http://127.0.0.1:7701
 TEST_SMTP_HOST ?= 127.0.0.1
 TEST_SMTP_PORT ?= 1026
 
-.PHONY: up down logs wait-healthy seed test-unit test-integration test-e2e lint build backup reindex
+.PHONY: dev up down logs wait-healthy seed test-unit test-integration test-e2e lint build backup reindex
+
+dev:
+	node dev.mjs
 
 up:
 	$(COMPOSE) up -d --build

@@ -100,16 +100,17 @@ docker compose logs -f server     # xem migration/index init + seed + outbox wor
 
 ### Chạy local không qua container (tuỳ chọn khi phát triển)
 
+Từ thư mục gốc repo, một lệnh chạy cả API (cổng 8080) và web (cổng 3000):
+
 ```bash
-# Hạ tầng phụ trợ
-docker compose up -d mongodb mongodb-init meilisearch mailpit
-
-# API
-cd server && go run ./cmd/server
-
-# Web
-cd web && npm ci && npm run dev
+node dev.mjs                 # server + web
+node dev.mjs --with-infra    # bật thêm MongoDB, mongodb-init, Meilisearch, Mailpit bằng Docker Compose
 ```
+
+- Cần Go 1.26+, Node.js 24+ và chạy `cd web && npm ci` một lần trước.
+- Script build nhanh server rồi đợi `GET http://127.0.0.1:8080/api/v1/healthz` trả OK mới bật Next.js; đặt `API_INTERNAL_URL=http://127.0.0.1:8080/api/v1` cho web khi chạy local (không ghi đè biến môi trường bạn đã đặt sẵn) và tắt cả hai khi nhấn Ctrl+C.
+- Truy cập web tại `http://localhost:3000`; API health tại `http://localhost:8080/api/v1/healthz`.
+- Chỉ chạy một bên: `node dev.mjs --server-only` hoặc `node dev.mjs --web-only`. Trên môi trường có `make`, lệnh `make dev` tương đương `node dev.mjs`.
 
 ## 4. Kiểm thử
 
