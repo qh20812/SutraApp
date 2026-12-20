@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:contrast": "node scripts/check-contrast.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

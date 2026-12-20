@@ -1,0 +1,53 @@
+/* Bề mặt kính iOS gần đục + viền mảnh + highlight + bóng (ADR 0012, DESIGN.md §2.5).
+   Blur chỉ bật khi trình duyệt hỗ trợ backdrop-filter và người dùng không bật Giảm trong suốt. */
+.glass,
+.glassStrong,
+.glassFallback {
+  position: relative;
+  background-color: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass::before,
+.glassStrong::before,
+.glassFallback::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  border-radius: inherit inherit 0 0;
+  background: linear-gradient(to bottom, var(--glass-highlight), transparent);
+  pointer-events: none;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-reduced-transparency="true"]) .glass {
+    background-color: rgb(var(--glass-tint) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+    backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  }
+
+  :root:not([data-reduced-transparency="true"]) .glassStrong {
+    background-color: rgb(var(--glass-tint) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(var(--blur-glass-strong)) saturate(var(--saturate-glass));
+    backdrop-filter: blur(var(--blur-glass-strong)) saturate(var(--saturate-glass));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root .glass,
+  :root .glassStrong {
+    background-color: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+:root[data-reduced-transparency="true"] .glass,
+:root[data-reduced-transparency="true"] .glassStrong {
+  background-color: var(--glass-fallback);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
