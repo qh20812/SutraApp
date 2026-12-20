@@ -81,10 +81,13 @@ func contentErrorDetails(err error) (int, string, string, []FieldError, bool) {
 	return 0, "", "", nil, false
 }
 
-func (h *AdminContentHandler) writeError(c *gin.Context, err error) {
+func writeAdminContentError(c *gin.Context, err error, logger *slog.Logger) {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	status, code, msg, details, ok := contentErrorDetails(err)
 	if !ok {
-		h.logger.Error("lỗi xử lý admin content", "error", err, "requestId", GetRequestID(c))
+		logger.Error("lỗi xử lý admin content", "error", err, "requestId", GetRequestID(c))
 		WriteError(c, http.StatusInternalServerError, CodeInternalError, "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.")
 		return
 	}
@@ -93,6 +96,10 @@ func (h *AdminContentHandler) writeError(c *gin.Context, err error) {
 		return
 	}
 	WriteError(c, status, code, msg)
+}
+
+func (h *AdminContentHandler) writeError(c *gin.Context, err error) {
+	writeAdminContentError(c, err, h.logger)
 }
 
 func bindJSON(c *gin.Context, dst any) bool {

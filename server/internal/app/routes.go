@@ -10,6 +10,7 @@ import (
 	"sutraapp/server/internal/database"
 	"sutraapp/server/internal/httpapi"
 	"sutraapp/server/internal/outbox"
+	"sutraapp/server/internal/storage"
 )
 
 // Deps là các phụ thuộc nền cho router HTTP.
@@ -19,6 +20,7 @@ type Deps struct {
 	AllowedOrigins []string
 	TrustedProxies string
 	Logger         *slog.Logger
+	Storage        storage.Storage
 }
 
 type routerConfig struct {
@@ -73,6 +75,10 @@ func NewRouter(deps Deps, opts ...RouterOption) (*gin.Engine, error) {
 	admin := v1.Group("/admin")
 	admin.Use(auth.RequireAdmin())
 	httpapi.NewAdminContentHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
+	httpapi.NewAdminTaxonomyHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
+	httpapi.NewAdminTruyenHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
+	httpapi.NewAdminThanChuHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
+	httpapi.NewAdminUploadHandler(deps.Storage, logger).RegisterRoutes(admin)
 
 	return r, nil
 }

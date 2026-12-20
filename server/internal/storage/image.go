@@ -28,6 +28,7 @@ const (
 
 var (
 	ErrImageUnsupported = errors.New("ảnh: định dạng không được hỗ trợ hoặc ảnh hỏng")
+	ErrImageCorrupt     = errors.New("ảnh: dữ liệu hỏng")
 	ErrImageTooSmall    = errors.New("ảnh: kích thước nhỏ hơn 64x64")
 	ErrImageTooLarge    = errors.New("ảnh: vượt dung lượng cho phép")
 )
@@ -69,7 +70,7 @@ func ProcessCoverImage(r io.Reader, maxBytes int64) (CoverImage, error) {
 
 	decoded, err := imaging.Decode(bytes.NewReader(data), imaging.AutoOrientation(true))
 	if err != nil {
-		return CoverImage{}, fmt.Errorf("%w: %v", ErrImageUnsupported, err)
+		return CoverImage{}, fmt.Errorf("%w: %w: %v", ErrImageUnsupported, ErrImageCorrupt, err)
 	}
 	b := decoded.Bounds()
 	w, h := b.Dx(), b.Dy()
