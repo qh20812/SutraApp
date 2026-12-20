@@ -37,8 +37,8 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root .glass,
-  :root .glassStrong {
+  :root:not([data-reduced-transparency="true"]) .glass,
+  :root:not([data-reduced-transparency="true"]) .glassStrong {
     background-color: var(--glass-fallback);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
