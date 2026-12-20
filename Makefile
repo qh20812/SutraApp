@@ -3,7 +3,7 @@ SHELL := /usr/bin/env bash
 
 COMPOSE ?= docker compose
 COMPOSE_TEST ?= $(COMPOSE) -f docker-compose.test.yml
-TEST_MONGO_URI ?= mongodb://127.0.0.1:27018/sutraapp_test?replicaSet=rs0
+TEST_MONGO_URI ?= mongodb://127.0.0.1:27018/sutraapp_test?replicaSet=rs0&directConnection=true
 TEST_MEILI_URL ?= http://127.0.0.1:7701
 TEST_SMTP_HOST ?= 127.0.0.1
 TEST_SMTP_PORT ?= 1026
