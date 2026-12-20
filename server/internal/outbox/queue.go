@@ -140,6 +140,15 @@ func (q *Queue) Get(ctx context.Context, id bson.ObjectID) (Record, error) {
 
 // Claim nhận tối đa limit bản ghi cần xử lý: ChoXuLy tới hạn hoặc DangXuLy có lease hết hạn.
 func (q *Queue) Claim(ctx context.Context, limit int, lease time.Duration) ([]Record, error) {
+	return q.claim(ctx, "", limit, lease)
+}
+
+// ClaimLoai như Claim nhưng chỉ nhận bản ghi thuộc loại outbox cụ thể.
+func (q *Queue) ClaimLoai(ctx context.Context, loai Loai, limit int, lease time.Duration) ([]Record, error) {
+	return q.claim(ctx, loai, limit, lease)
+}
+
+func (q *Queue) claim(ctx context.Context, loai Loai, limit int, lease time.Duration) ([]Record, error) {
 	if limit <= 0 {
 		return nil, nil
 	}
@@ -155,6 +164,9 @@ func (q *Queue) Claim(ctx context.Context, limit int, lease time.Duration) ([]Re
 				{"trangThai": TrangThaiChoXuLy, "lanThuSauLuc": bson.M{"$lte": now}},
 				{"trangThai": TrangThaiDangXuLy, "leaseHetLuc": bson.M{"$lte": now}},
 			},
+		}
+		if loai != "" {
+			filter["loai"] = loai
 		}
 		update := bson.M{
 			"$set": bson.M{

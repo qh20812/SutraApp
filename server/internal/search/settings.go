@@ -14,7 +14,7 @@ func DefaultSettings() *meilisearch.Settings {
 	return &meilisearch.Settings{
 		RankingRules:         []string{"words", "typo", "proximity", "attribute", "sort", "exactness"},
 		SearchableAttributes: []string{"title", "context", "content"},
-		FilterableAttributes: []string{"type", "hePhai", "tag", "chuDe", "loaiChu", "parentId", "boId", "nhomKinhId"},
+		FilterableAttributes: []string{"type", "hePhai", "tag", "tags", "chuDe", "loaiChu", "parentId", "boId", "nhomKinhId"},
 		DistinctAttribute:    &distinct,
 		StopWords:            []string{},
 		Synonyms:             map[string][]string{},

@@ -76,8 +76,8 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T032 Implement safe Markdown renderer and `SplitDoan` in `server/internal/content/markdown.go`
 - [X] T033 [P] [TDD] Write failing unit/integration tests for Meilisearch client timeout/error mapping, index settings (`searchableAttributes`, `filterableAttributes`, `distinctAttribute=parentId`) and index initialization in `server/internal/search/client_test.go`, `server/test/integration/search/index_test.go`
 - [X] T034 Implement Meilisearch client with `DisableRetries`, timeout, settings and error mapping to `ErrSearchUnavailable` in `server/internal/search/client.go`, `server/internal/search/index.go`, `server/internal/search/settings.go`, `server/internal/search/errors.go`
-- [ ] T035 [P] [TDD] Write failing integration tests for generic search outbox consumer (lease, upsert/delete, stale-indexed-document cleanup, retry on Meili failure) in `server/test/integration/search/worker_test.go`
-- [ ] T036 Implement generic search outbox worker and search document contract in `server/internal/search/worker.go`, `server/internal/search/documents.go`
+- [X] T035 [P] [TDD] Write failing integration tests for generic search outbox consumer (lease, upsert/delete, stale-indexed-document cleanup, retry on Meili failure) in `server/test/integration/search/worker_test.go`
+- [X] T036 Implement generic search outbox worker and search document contract in `server/internal/search/worker.go`, `server/internal/search/documents.go`
 - [ ] T037 [P] [TDD] Write failing contrast token checker validating DESIGN.md WCAG 2.2 AA ratios for light/dark tokens in `web/scripts/check-contrast.mjs`
 - [ ] T038 [P] Implement design tokens, global styles and glass surfaces per DESIGN.md/ADR 0012 in `web/styles/tokens.css`, `web/styles/globals.css`, `web/styles/surfaces.css`, add `test:contrast` script in `web/package.json`
 - [ ] T039 [P] [TDD] Write failing Playwright test for theme (Sáng/Tối/Hệ thống) without FOUC, reduced transparency toggle and `prefers-reduced-transparency` fallback in `web/tests/e2e/theme.spec.ts`

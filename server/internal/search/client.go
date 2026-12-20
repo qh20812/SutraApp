@@ -105,6 +105,41 @@ func (c *Client) DeleteDocumentsByFilter(ctx context.Context, filter any) error 
 	return c.waitTask(ctx, task.TaskUID)
 }
 
+// ListDocumentIDsByParent liệt kê toàn bộ id document hiện có của một parentId trong index.
+func (c *Client) ListDocumentIDsByParent(ctx context.Context, parentID string) ([]string, error) {
+	const pageLimit int64 = 1000
+	var ids []string
+	var offset int64
+	for {
+		var res meilisearch.DocumentsResult
+		query := &meilisearch.DocumentsQuery{
+			Offset: offset,
+			Limit:  pageLimit,
+			Filter: ParentFilter(parentID),
+			Fields: []string{"id"},
+		}
+		if err := c.Index().GetDocuments(ctx, query, &res); err != nil {
+			return nil, c.mapError(err)
+		}
+		for _, hit := range res.Results {
+			var doc struct {
+				ID string `json:"id"`
+			}
+			if err := hit.DecodeInto(&doc); err != nil {
+				return nil, fmt.Errorf("%w: decode id document: %v", ErrSearchUnavailable, err)
+			}
+			if doc.ID != "" {
+				ids = append(ids, doc.ID)
+			}
+		}
+		offset += int64(len(res.Results))
+		if len(res.Results) == 0 || offset >= res.Total {
+			break
+		}
+	}
+	return ids, nil
+}
+
 // DeleteIndex xoá index (chủ yếu dọn dẹp test/rebuild).
 func (c *Client) DeleteIndex(ctx context.Context, uid string) error {
 	task, err := c.svc.DeleteIndex(ctx, uid)

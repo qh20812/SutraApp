@@ -17,6 +17,7 @@ type Worker struct {
 	lease      time.Duration
 	maxRetries int
 	backoff    func(attempt int) time.Duration
+	loai       Loai
 }
 
 type WorkerOption func(*Worker)
@@ -53,6 +54,13 @@ func WithBackoff(fn func(attempt int) time.Duration) WorkerOption {
 	}
 }
 
+// WithLoai giới hạn worker chỉ claim bản ghi thuộc loại outbox này.
+func WithLoai(loai Loai) WorkerOption {
+	return func(w *Worker) {
+		w.loai = loai
+	}
+}
+
 func NewWorker(q *Queue, handler Handler, opts ...WorkerOption) *Worker {
 	w := &Worker{
 		queue:      q,
@@ -74,7 +82,13 @@ func (w *Worker) ProcessBatch(ctx context.Context) (int, error) {
 	if w.handler == nil {
 		return 0, nil
 	}
-	records, err := w.queue.Claim(ctx, w.batchSize, w.lease)
+	var records []Record
+	var err error
+	if w.loai != "" {
+		records, err = w.queue.ClaimLoai(ctx, w.loai, w.batchSize, w.lease)
+	} else {
+		records, err = w.queue.Claim(ctx, w.batchSize, w.lease)
+	}
 	if err != nil {
 		return 0, err
 	}
