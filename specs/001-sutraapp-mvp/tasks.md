@@ -70,8 +70,8 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T026 Implement rate limiter in `server/internal/ratelimit/ratelimit.go`
 - [X] T027 [P] [TDD] Write failing middleware/error tests for Error envelope, request ID, recovery, security headers, trusted proxy and Origin/CSRF checks in `server/internal/httpapi/error_test.go`, `server/internal/httpapi/middleware_test.go`
 - [X] T028 Implement error writer and Gin middleware (`RequestID`, `Recovery`, `Logger`, `SecurityHeaders`, `OriginCSRF`, rate-limit hook, `SetTrustedProxies`) in `server/internal/httpapi/errors.go`, `server/internal/httpapi/middleware.go`
-- [ ] T029 [P] [TDD] Write failing tests for default-deny auth guard, Admin-only enforcement and test principal injection helper in `server/internal/auth/principal_test.go`
-- [ ] T030 Implement `Principal` context helpers and default-deny `RequireAuth`/`RequireAdmin` placeholder (to be replaced with real sessions in US6) plus test injection helper in `server/internal/auth/principal.go`, `server/internal/auth/guard.go`, `server/test/testutil/auth.go`
+- [X] T029 [P] [TDD] Write failing tests for default-deny auth guard, Admin-only enforcement and test principal injection helper in `server/internal/auth/principal_test.go`
+- [X] T030 Implement `Principal` context helpers and default-deny `RequireAuth`/`RequireAdmin` placeholder (to be replaced with real sessions in US6) plus test injection helper in `server/internal/auth/principal.go`, `server/internal/auth/guard.go`, `server/test/testutil/auth.go`
 - [ ] T031 [P] [TDD] Write failing tests for light Markdown rendering (bold/italic/quote), HTML/Word-paste escaping, no raw HTML/WYSIWYG conversion, and `SplitDoan` blank-line splitting in `server/internal/content/markdown_test.go`
 - [ ] T032 Implement safe Markdown renderer and `SplitDoan` in `server/internal/content/markdown.go`
 - [ ] T033 [P] [TDD] Write failing unit/integration tests for Meilisearch client timeout/error mapping, index settings (`searchableAttributes`, `filterableAttributes`, `distinctAttribute=parentId`) and index initialization in `server/internal/search/client_test.go`, `server/test/integration/search/index_test.go`
