@@ -6,14 +6,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// RegisterHealthRoutes gắn /healthz và /readyz vào nhóm /api/v1.
+func RegisterHealthRoutes(v1 *gin.RouterGroup) {
+	v1.GET("/healthz", healthz)
+	v1.GET("/readyz", readyz)
+}
+
 // NewRouter dựng Gin engine tối thiểu cho walking skeleton.
 func NewRouter() *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
 
 	v1 := router.Group("/api/v1")
-	v1.GET("/healthz", healthz)
-	v1.GET("/readyz", readyz)
+	RegisterHealthRoutes(v1)
 
 	return router
 }
