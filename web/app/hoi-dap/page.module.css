@@ -1,0 +1,16 @@
+.page {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-5);
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: var(--text-lg);
+}

@@ -185,6 +185,23 @@ func TestLoadValidation(t *testing.T) {
 	}
 }
 
+func TestAIProviderBoundary(t *testing.T) {
+	env := validEnv()
+	if _, err := config.Load(envLookup(env)); err != nil {
+		t.Fatalf("AI_PROVIDER=mock hợp lệ bị từ chối: %v", err)
+	}
+	for _, provider := range []string{"openai", "gemini", "ollama", "anthropic"} {
+		env := validEnv()
+		env["AI_PROVIDER"] = provider
+		_, err := config.Load(envLookup(env))
+		if err == nil {
+			t.Errorf("AI_PROVIDER=%q phải bị từ chối ở MVP", provider)
+		} else if !strings.Contains(err.Error(), "AI_PROVIDER") {
+			t.Errorf("lỗi AI_PROVIDER=%q = %v", provider, err)
+		}
+	}
+}
+
 func TestErrorsDoNotLeakSecretValues(t *testing.T) {
 	env := validEnv()
 	env["JWT_SECRET"] = "short-secret-value"
