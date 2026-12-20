@@ -56,8 +56,8 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 
 - [X] T013 [P] [TDD] Write failing unit tests for env loading/validation, defaults and secret masking in `server/internal/config/config_test.go`
 - [X] T014 Implement config loader/validator with fail-fast required env checks and redacted logging in `server/internal/config/config.go`
-- [ ] T015 [P] [TDD] Write failing tests for ULID generation and Vietnamese slugify/regex/100-char rule in `server/internal/ids/ids_test.go` (data-model.md: `doan._id`)
-- [ ] T016 Implement ULID + slugify helpers in `server/internal/ids/ids.go`
+- [X] T015 [P] [TDD] Write failing tests for ULID generation and Vietnamese slugify/regex/100-char rule in `server/internal/ids/ids_test.go` (data-model.md: `doan._id`)
+- [X] T016 Implement ULID + slugify helpers in `server/internal/ids/ids.go`
 - [ ] T017 [P] [TDD] Write failing database integration test and shared test harness (replica set ping, transactional drop/reset, collection cleaner) in `server/internal/database/mongo_test.go`, `server/test/testutil/db.go`
 - [ ] T018 Implement Mongo connect/disconnect, collection accessors and transaction helper in `server/internal/database/mongo.go`, `server/internal/database/tx.go`
 - [ ] T019 [P] [TDD] Write failing outbox integration tests for lease claim, retry/backoff, stale-lease recovery and completion states in `server/internal/outbox/outbox_test.go`
