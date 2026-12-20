@@ -1,0 +1,29 @@
+.shell {
+  display: flex;
+  min-height: calc(100svh - var(--nav-h));
+  background: var(--canvas);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--admin-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-12);
+}
+
+@media (max-width: 767px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .main {
+    padding: var(--space-4) var(--space-4) var(--space-10);
+  }
+}

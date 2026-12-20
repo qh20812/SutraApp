@@ -1,0 +1,58 @@
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0 0 1.4em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.dongNho {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 0.68em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.tenKinh {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tenPham {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nhanSo {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.tungPham {
+  margin: 1.6em 0;
+  text-align: center;
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-size: 1.02em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

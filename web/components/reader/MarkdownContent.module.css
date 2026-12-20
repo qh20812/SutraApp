@@ -1,0 +1,33 @@
+.markdown {
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-size: var(--reader-size);
+  line-height: var(--reader-leading);
+  overflow-wrap: break-word;
+}
+
+.markdown p {
+  margin: 0 0 0.9em;
+}
+
+.markdown blockquote {
+  margin: 0.9em 0;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 2px solid var(--accent-tea);
+  color: var(--ink-muted);
+}
+
+.markdown strong {
+  font-weight: 700;
+}
+
+.markdown em {
+  font-style: italic;
+}
+
+.markdownPlaceholder {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+}

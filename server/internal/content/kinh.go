@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -54,6 +55,24 @@ type KinhInput struct {
 	ThuTu      int
 	PhienBan   int
 	MucCons    []MucConInput
+}
+
+type KinhListFilter struct {
+	Q         string
+	HePhai    string
+	Bo        string
+	TrangThai string
+	Tag       string
+	Page      int
+	PageSize  int
+}
+
+type KinhListItem struct {
+	Kinh
+	BoTen       string `json:"boTen"`
+	HePhai      string `json:"hePhai"`
+	MauTrinhBay string `json:"mauTrinhBay"`
+	SoMucCon    int    `json:"soMucCon"`
 }
 
 type KinhDetail struct {
@@ -510,6 +529,158 @@ func (s *KinhService) GetDetail(ctx context.Context, id bson.ObjectID) (KinhDeta
 		}
 	}
 	return KinhDetail{Kinh: k, MucCons: details, NhomKinhToTien: path}, nil
+}
+
+// List trả danh sách Kinh admin theo lọc/tìm kiếm/phân trang (chỉ Kinh chưa xoá mềm).
+func (s *KinhService) List(ctx context.Context, f KinhListFilter) ([]KinhListItem, int64, error) {
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.PageSize < 1 {
+		f.PageSize = 20
+	}
+	if f.PageSize > 100 {
+		f.PageSize = 100
+	}
+	filter := bson.M{"daXoa": false}
+	if f.TrangThai != "" {
+		if !validTrangThai(f.TrangThai) {
+			return nil, 0, validationErr("trangThai", "INVALID_ENUM", "Trạng thái lọc không hợp lệ.")
+		}
+		filter["trangThai"] = f.TrangThai
+	}
+	if q := strings.TrimSpace(f.Q); q != "" {
+		pattern := bson.M{"$regex": regexp.QuoteMeta(q), "$options": "i"}
+		filter["$or"] = []bson.M{{"ten": pattern}, {"slug": pattern}}
+	}
+	if f.HePhai != "" {
+		if f.HePhai != HePhaiDaiThua && f.HePhai != HePhaiNamTong {
+			return nil, 0, validationErr("hePhai", "INVALID_ENUM", "Hệ phái lọc không hợp lệ.")
+		}
+		cur, err := s.db.Collection(CollectionBo).Find(ctx, bson.M{"hePhai": f.HePhai, "daXoa": false})
+		if err != nil {
+			return nil, 0, fmt.Errorf("lọc Bộ theo Hệ phái: %w", err)
+		}
+		var bos []Bo
+		if err := cur.All(ctx, &bos); err != nil {
+			return nil, 0, err
+		}
+		if len(bos) == 0 {
+			return []KinhListItem{}, 0, nil
+		}
+		ids := make([]bson.ObjectID, len(bos))
+		for i, b := range bos {
+			ids[i] = b.ID
+		}
+		filter["boId"] = bson.M{"$in": ids}
+	}
+	if bo := strings.TrimSpace(f.Bo); bo != "" {
+		var boID bson.ObjectID
+		if id, err := bson.ObjectIDFromHex(bo); err == nil {
+			boID = id
+		} else {
+			var b Bo
+			if err := s.db.Collection(CollectionBo).FindOne(ctx, bson.M{"slug": bo, "daXoa": false}).Decode(&b); errors.Is(err, mongo.ErrNoDocuments) {
+				return []KinhListItem{}, 0, nil
+			} else if err != nil {
+				return nil, 0, fmt.Errorf("tìm Bộ theo slug: %w", err)
+			}
+			boID = b.ID
+		}
+		filter["boId"] = boID
+	}
+	if tag := strings.TrimSpace(f.Tag); tag != "" {
+		var tagID bson.ObjectID
+		if id, err := bson.ObjectIDFromHex(tag); err == nil {
+			tagID = id
+		} else {
+			var t struct {
+				ID bson.ObjectID `bson:"_id"`
+			}
+			if err := s.db.Collection("tag").FindOne(ctx, bson.M{"slug": tag, "daXoa": false}).Decode(&t); errors.Is(err, mongo.ErrNoDocuments) {
+				return []KinhListItem{}, 0, nil
+			} else if err != nil {
+				return nil, 0, fmt.Errorf("tìm Tag theo slug: %w", err)
+			}
+			tagID = t.ID
+		}
+		filter["tagIds"] = tagID
+	}
+
+	total, err := s.coll.CountDocuments(ctx, filter, nil)
+	if err != nil {
+		return nil, 0, fmt.Errorf("đếm Kinh: %w", err)
+	}
+	opts := options.Find().
+		SetSort(bson.D{{Key: "thuTu", Value: 1}, {Key: "_id", Value: 1}}).
+		SetSkip(int64((f.Page - 1) * f.PageSize)).
+		SetLimit(int64(f.PageSize))
+	cur, err := s.coll.Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, fmt.Errorf("liệt kê Kinh: %w", err)
+	}
+	defer cur.Close(ctx)
+	var kins []Kinh
+	if err := cur.All(ctx, &kins); err != nil {
+		return nil, 0, fmt.Errorf("đọc danh sách Kinh: %w", err)
+	}
+	items := make([]KinhListItem, 0, len(kins))
+	if len(kins) == 0 {
+		return items, total, nil
+	}
+
+	boIDs := make([]bson.ObjectID, 0, len(kins))
+	kinhIDs := make([]bson.ObjectID, 0, len(kins))
+	seenBo := make(map[bson.ObjectID]bool)
+	for _, k := range kins {
+		kinhIDs = append(kinhIDs, k.ID)
+		if !seenBo[k.BoID] {
+			seenBo[k.BoID] = true
+			boIDs = append(boIDs, k.BoID)
+		}
+	}
+	boMap := make(map[bson.ObjectID]Bo, len(boIDs))
+	bcur, err := s.db.Collection(CollectionBo).Find(ctx, bson.M{"_id": bson.M{"$in": boIDs}})
+	if err != nil {
+		return nil, 0, fmt.Errorf("đọc Bộ cho danh sách: %w", err)
+	}
+	var bos []Bo
+	if err := bcur.All(ctx, &bos); err != nil {
+		return nil, 0, err
+	}
+	for _, b := range bos {
+		boMap[b.ID] = b
+	}
+	mucCounts := make(map[bson.ObjectID]int)
+	mcur, err := s.mucColl.Aggregate(ctx, mongo.Pipeline{
+		{{Key: "$match", Value: bson.M{"kinhId": bson.M{"$in": kinhIDs}, "daXoa": false}}},
+		{{Key: "$group", Value: bson.M{"_id": "$kinhId", "n": bson.M{"$sum": 1}}}},
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("đếm mục con cho danh sách: %w", err)
+	}
+	var countRows []struct {
+		ID bson.ObjectID `bson:"_id"`
+		N  int           `bson:"n"`
+	}
+	if err := mcur.All(ctx, &countRows); err != nil {
+		return nil, 0, err
+	}
+	for _, row := range countRows {
+		mucCounts[row.ID] = row.N
+	}
+
+	for _, k := range kins {
+		bo := boMap[k.BoID]
+		items = append(items, KinhListItem{
+			Kinh:        k,
+			BoTen:       bo.Ten,
+			HePhai:      bo.HePhai,
+			MauTrinhBay: bo.MauTrinhBay,
+			SoMucCon:    mucCounts[k.ID],
+		})
+	}
+	return items, total, nil
 }
 
 func (s *KinhService) Update(ctx context.Context, id bson.ObjectID, in KinhInput) (KinhDetail, error) {
