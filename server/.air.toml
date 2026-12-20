@@ -1,0 +1,28 @@
+#:schema https://json.schemastore.org/any.json
+# Hot reload cho Go API khi chạy local: node dev.mjs ở thư mục gốc repo.
+# Yêu cầu: air v1.67.4 (go install github.com/air-verse/air@v1.67.4)
+
+root = "."
+testdata_dir = "testdata"
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./bin/dev-server ./cmd/server"
+  bin = "./bin/dev-server"
+  entrypoint = ["./bin/dev-server"]
+  include_ext = ["go"]
+  exclude_dir = ["assets", "bin", "tmp", "vendor", "testdata"]
+  exclude_regex = ["_test.go"]
+  delay = 300
+  kill_delay = "500ms"
+  send_interrupt = true
+  stop_on_error = true
+
+  [build.windows]
+    cmd = "go build -o ./bin/dev-server.exe ./cmd/server"
+    bin = "./bin/dev-server.exe"
+    entrypoint = ["./bin/dev-server.exe"]
+
+[screen]
+  clear_on_rebuild = false
+  keep_scroll = true

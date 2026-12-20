@@ -232,8 +232,16 @@ function commandExists(command, versionArgs, extraOptions = {}) {
 }
 
 function preflight() {
-  if (runServer && !commandExists("go", ["version"])) {
-    fail("Không tìm thấy lệnh 'go'. Hãy cài Go 1.26+ và mở lại terminal.");
+  if (runServer) {
+    if (!commandExists("go", ["version"])) {
+      fail("Không tìm thấy lệnh 'go'. Hãy cài Go 1.26+ và mở lại terminal.");
+    }
+    if (!commandExists("air", ["-v"])) {
+      fail(
+        "Không tìm thấy lệnh 'air' (hot reload Go). Cài rồi mở lại terminal:\n" +
+          "  go install github.com/air-verse/air@v1.67.4",
+      );
+    }
   }
   if (runWeb) {
     const npmVersion = npmCommand(["--version"]);
@@ -277,22 +285,12 @@ async function waitForHealth(url, timeoutMs, isAlive) {
   return { ok: false, reason: "timeout" };
 }
 
-// ---------- Chạy server ----------
+// ---------- Chạy server (air tự build + khởi động lại khi sửa file .go) ----------
 function startServer(serverEnv) {
-  const binDir = path.join(serverDir, "bin");
-  const binPath = path.join(binDir, isWindows ? "dev-server.exe" : "dev-server");
-  mkdirSync(binDir, { recursive: true });
+  mkdirSync(path.join(serverDir, "bin"), { recursive: true });
+  log("Đang chạy Go API với air (tự build lại khi sửa file .go)...");
 
-  log("Đang build Go API...");
-  const build = spawnSync("go", ["build", "-o", binPath, "./cmd/server"], {
-    cwd: serverDir,
-    env: serverEnv,
-    stdio: "inherit",
-  });
-  if (build.error) fail(`Không build được server: ${build.error.message}`);
-  if (build.status !== 0) fail("Build server thất bại. Xem lỗi phía trên.");
-
-  const child = spawn(binPath, [], {
+  const child = spawn("air", ["-c", ".air.toml"], {
     cwd: serverDir,
     env: serverEnv,
     stdio: ["ignore", "pipe", "pipe"],
