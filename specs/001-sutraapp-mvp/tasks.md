@@ -85,8 +85,8 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T041 [P] [TDD] Write failing tests for MVP phase-2 preparation boundary: `AIProvider` interface + deterministic no-network `MockProvider` compile/unit test, config accepts only `AI_PROVIDER=mock`, static `/hoi-dap` placeholder noindex with no AI call/form/floating button, and assert no embedding collection/worker/route exists in `server/internal/ai/ai_test.go`, `server/internal/config/config_test.go`, `web/tests/e2e/hoi-dap-placeholder.spec.ts`
 - [X] T042 Implement `AIProvider` interface (Generate/Embed request/response per `contracts/interfaces.md` §3) and deterministic `MockProvider`, `AI_PROVIDER=mock` config validation; no route, network call, worker or embedding collection in `server/internal/ai/provider.go`, `server/internal/ai/mock.go`, `server/internal/config/config.go`
 - [X] T043 Implement static `/hoi-dap` RSC placeholder with text "Hỏi SutraApp sẽ có ở giai đoạn 2", `noindex` metadata, no AI call/form/floating button in `web/app/hoi-dap/page.tsx`
-- [ ] T044 [P] [TDD] Write failing unit tests for browser/SSR API client (URL prefix, credentials, `X-Requested-With`, cookie forwarding, error envelope parsing) in `web/tests/unit/api-client.test.ts`
-- [ ] T045 Implement API client and formatting helpers, add `test:unit` script in `web/lib/api/client.ts`, `web/lib/format.ts`, `web/package.json`
+- [X] T044 [P] [TDD] Write failing unit tests for browser/SSR API client (URL prefix, credentials, `X-Requested-With`, cookie forwarding, error envelope parsing) in `web/tests/unit/api-client.test.ts`
+- [X] T045 Implement API client and formatting helpers, add `test:unit` script in `web/lib/api/client.ts`, `web/lib/format.ts`, `web/package.json`
 
 **Checkpoint**: Foundation ready — các story có thể bắt đầu triển khai theo thứ tự ưu tiên.
 
