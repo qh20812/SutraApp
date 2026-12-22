@@ -1,0 +1,40 @@
+.skeletonStack {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.emailCell {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.modalBody p {
+  margin: 0;
+}
+
+.modalNote {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.modalError {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--danger-text);
+  border-radius: var(--radius-md);
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .emailCell {
+    font-size: var(--text-sm);
+  }
+}

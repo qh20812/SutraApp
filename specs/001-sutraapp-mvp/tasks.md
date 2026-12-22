@@ -194,7 +194,7 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T087 [P] [US11] [TDD] Write failing HTTP handler tests for multipart `/admin/import/preview`, `/admin/import/commit` (size limit, resolutions/expectedVersions JSON parse, 422/409/500 responses) in `server/internal/httpapi/admin_import_test.go`
 - [X] T088 [P] [US11] [TDD] Write failing Playwright mocked tests for ImportWizard file→preview errors/conflicts→resolutions→commit, stale preview 409 and partial failure report in `web/tests/e2e/admin-import-mocked.spec.ts`
 - [X] T089 [US11] [TDD] Write failing integration tests for Admin users endpoints and overview: lock/unlock, role change, last-admin protection, no hard delete, role/status counts in `server/test/integration/users/admin_users_test.go`
-- [ ] T090 [US11] [TDD] Write failing Playwright mocked tests for Admin users list/lock/role modal + last-admin error and overview cards in `web/tests/e2e/admin-users-mocked.spec.ts`
+- [X] T090 [US11] [TDD] Write failing Playwright mocked tests for Admin users list/lock/role modal + last-admin error and overview cards in `web/tests/e2e/admin-users-mocked.spec.ts`
 
 ### Implementation for User Story 11
 
@@ -203,7 +203,7 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T093 [US11] Implement import HTTP handlers/routes with multipart limits in `server/internal/httpapi/admin_import.go`, `server/internal/app/routes.go`
 - [X] T094 [US11] Implement ImportWizard page with preview table/errors/conflicts/resolutions and expectedVersions payload in `web/app/admin/import/page.tsx`, `web/components/admin/ImportWizard.tsx`
 - [X] T095 [US11] Implement Admin user management service and handlers + overview counts in `server/internal/users/admin.go`, `server/internal/httpapi/admin_users.go`, `server/internal/httpapi/admin_overview.go`
-- [ ] T096 [US11] Implement Admin users/overview pages and components in `web/app/admin/nguoi-dung/page.tsx`, `web/app/admin/page.tsx`, `web/components/admin/AdminUsers.tsx`, `web/components/admin/AdminOverviewCards.tsx`
+- [X] T096 [US11] Implement Admin users/overview pages and components in `web/app/admin/nguoi-dung/page.tsx`, `web/app/admin/page.tsx`, `web/components/admin/AdminUsers.tsx`, `web/components/admin/AdminOverviewCards.tsx`
 
 **Checkpoint**: Import & Admin users & Tổng quan xanh độc lập; Admin CRUD/auth dùng dữ liệu thật.
 

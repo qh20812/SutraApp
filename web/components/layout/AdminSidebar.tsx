@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import styles from "./AdminSidebar.module.css";
 
 const NAV = [
+  { href: "/admin", label: "Tổng quan" },
   { href: "/admin/bo", label: "Bộ" },
   { href: "/admin/nhom-kinh", label: "Nhóm kinh" },
   { href: "/admin/kinh", label: "Kinh" },
@@ -13,6 +14,7 @@ const NAV = [
   { href: "/admin/chu-de", label: "Chủ đề" },
   { href: "/admin/than-chu", label: "Thần chú" },
   { href: "/admin/import", label: "Import" },
+  { href: "/admin/nguoi-dung", label: "Người dùng" },
 ];
 
 export default function AdminSidebar() {
@@ -26,7 +28,10 @@ export default function AdminSidebar() {
       <nav aria-label="Các mục quản trị">
         <ul className={styles.navList}>
           {NAV.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active =
+              item.href === "/admin"
+                ? pathname === "/admin"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <li key={item.href}>
                 <Link
