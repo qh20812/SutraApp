@@ -4,7 +4,10 @@ test("trang /hoi-dap là placeholder tĩnh, noindex, không gọi AI và không 
   const apiRequests: string[] = [];
   page.on("request", (req) => {
     const url = req.url();
-    if (url.includes("/api/v1/")) apiRequests.push(url);
+    if (!url.includes("/api/v1/")) return;
+    // AuthProvider toàn cục kiểm tra phiên (auth/me, auth/refresh); trang placeholder không gọi API nghiệp vụ/AI nào khác.
+    if (url.includes("/api/v1/auth/me") || url.includes("/api/v1/auth/refresh")) return;
+    apiRequests.push(url);
   });
 
   const response = await page.goto("/hoi-dap");

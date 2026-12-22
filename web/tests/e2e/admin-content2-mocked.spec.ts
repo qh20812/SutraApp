@@ -142,6 +142,24 @@ function slugify(input: string): string {
 
 async function mockAdminApi(page: Page, state: MockState) {
   let seq = 900;
+  await page.route("**/api/v1/auth/me", async (route: Route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: "65f000000000000000000902",
+        email: "admin2@sutraapp.test",
+        vaiTro: "admin",
+        tenHienThi: "Admin 2",
+        anhDaiDien: null,
+        muiGio: "Asia/Ho_Chi_Minh",
+        emailDaXacMinh: true,
+        coMatKhau: true,
+        coGoogle: false,
+        biKhoa: false,
+      }),
+    });
+  });
   await page.route("**/api/v1/admin/**", async (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());

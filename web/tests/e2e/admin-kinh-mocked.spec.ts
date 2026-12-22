@@ -84,6 +84,24 @@ type MockState = {
 };
 
 async function mockAdminApi(page: Page, state: MockState) {
+  await page.route("**/api/v1/auth/me", async (route: Route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: "65f000000000000000000901",
+        email: "admin@sutraapp.test",
+        vaiTro: "admin",
+        tenHienThi: "Admin",
+        anhDaiDien: null,
+        muiGio: "Asia/Ho_Chi_Minh",
+        emailDaXacMinh: true,
+        coMatKhau: true,
+        coGoogle: false,
+        biKhoa: false,
+      }),
+    });
+  });
   await page.route("**/api/v1/admin/**", async (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());

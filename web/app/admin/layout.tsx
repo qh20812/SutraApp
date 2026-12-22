@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import AuthGate from "@/components/auth/AuthGate";
 import AdminSidebar from "@/components/layout/AdminSidebar";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -14,14 +15,16 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
-      <div className={styles.shell}>
-        <AdminSidebar />
-        <div className={styles.content}>
-          <main id="main" className={styles.main}>
-            {children}
-          </main>
+      <AuthGate mode="admin">
+        <div className={styles.shell}>
+          <AdminSidebar />
+          <div className={styles.content}>
+            <main id="main" className={styles.main}>
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+      </AuthGate>
     </ToastProvider>
   );
 }

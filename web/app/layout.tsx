@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import ReducedTransparencyToggle from "@/components/layout/ReducedTransparencyToggle";
 import ThemeToggle from "@/components/layout/ThemeToggle";
+import UserMenu from "@/components/layout/UserMenu";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -40,19 +42,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Bỏ qua tới nội dung chính
-        </a>
-        <header className={`glass ${styles.header}`} data-testid="app-header">
-          <div className={styles.inner}>
-            <span className={styles.brand}>SutraApp</span>
-            <div className={styles.controls}>
-              <ThemeToggle />
-              <ReducedTransparencyToggle />
+        <AuthProvider>
+          <a className="skip-link" href="#main">
+            Bỏ qua tới nội dung chính
+          </a>
+          <header className={`glass ${styles.header}`} data-testid="app-header">
+            <div className={styles.inner}>
+              <span className={styles.brand}>SutraApp</span>
+              <div className={styles.controls}>
+                <UserMenu />
+                <ThemeToggle />
+                <ReducedTransparencyToggle />
+              </div>
             </div>
-          </div>
-        </header>
-        {children}
+          </header>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );
