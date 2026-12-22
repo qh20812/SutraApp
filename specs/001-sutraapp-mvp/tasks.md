@@ -189,7 +189,7 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 
 ### Tests for User Story 11 (TDD — viết trước, xác nhận fail)
 
-- [ ] T085 [P] [US11] [TDD] Write failing importer unit tests for JSON (`schemaVersion`, one content type/file, limits) and Markdown (front matter, `##`, blank-line Đoạn, Nam tông/Tụng phẩm/Toàn văn, simple YAML errors), error codes by row (incl. `HTML_NOT_ALLOWED` for HTML tags, no WYSIWYG/Word conversion) and Chủ đề/Tag rules in `server/internal/importer/parser_test.go`
+- [X] T085 [P] [US11] [TDD] Write failing importer unit tests for JSON (`schemaVersion`, one content type/file, limits) and Markdown (front matter, `##`, blank-line Đoạn, Nam tông/Tụng phẩm/Toàn văn, simple YAML errors), error codes by row (incl. `HTML_NOT_ALLOWED` for HTML tags, no WYSIWYG/Word conversion) and Chủ đề/Tag rules in `server/internal/importer/parser_test.go`
 - [ ] T086 [US11] [TDD] Write failing import integration tests: preview/commit, 3 slug resolutions, no writes on blocking errors/conflicts, default Nháp, `expectedVersions` mismatch → `409 IMPORT_STALE_PREVIEW`, DB failure midway → `500 IMPORT_PARTIAL_FAILURE` with `daGhi`/`chuaGhi`, HTML content rejection (no free HTML), outbox `TimKiem` for Xuất bản in `server/test/integration/importer/import_test.go`
 - [ ] T087 [P] [US11] [TDD] Write failing HTTP handler tests for multipart `/admin/import/preview`, `/admin/import/commit` (size limit, resolutions/expectedVersions JSON parse, 422/409/500 responses) in `server/internal/httpapi/admin_import_test.go`
 - [ ] T088 [P] [US11] [TDD] Write failing Playwright mocked tests for ImportWizard file→preview errors/conflicts→resolutions→commit, stale preview 409 and partial failure report in `web/tests/e2e/admin-import-mocked.spec.ts`
@@ -198,7 +198,7 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 
 ### Implementation for User Story 11
 
-- [ ] T091 [US11] Implement importer types/JSON parser/Markdown parser and row-level validation in `server/internal/importer/types.go`, `server/internal/importer/parser.go`, `server/internal/importer/markdown.go`
+- [X] T091 [US11] Implement importer types/JSON parser/Markdown parser and row-level validation in `server/internal/importer/types.go`, `server/internal/importer/parser.go`, `server/internal/importer/markdown.go`
 - [ ] T092 [US11] Implement import service: re-validate, resolutions, `expectedVersions` check, per-record transaction with `phienBan` condition, partial-failure report and outbox enqueue in `server/internal/importer/service.go` (data-model.md: `kinh.phienBan`, `truyen.phienBan`, `than_chu.phienBan`; `kinh.slug`, `truyen.slug`, `than_chu.slug`)
 - [ ] T093 [US11] Implement import HTTP handlers/routes with multipart limits in `server/internal/httpapi/admin_import.go`, `server/internal/app/routes.go`
 - [ ] T094 [US11] Implement ImportWizard page with preview table/errors/conflicts/resolutions and expectedVersions payload in `web/app/admin/import/page.tsx`, `web/components/admin/ImportWizard.tsx`
