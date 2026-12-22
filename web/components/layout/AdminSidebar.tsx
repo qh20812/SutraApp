@@ -12,6 +12,7 @@ const NAV = [
   { href: "/admin/truyen", label: "Truyện" },
   { href: "/admin/chu-de", label: "Chủ đề" },
   { href: "/admin/than-chu", label: "Thần chú" },
+  { href: "/admin/import", label: "Import" },
 ];
 
 export default function AdminSidebar() {
