@@ -47,6 +47,8 @@ var (
 	ErrGoogleUnavailable     = errors.New("xác thực: Google OAuth tạm thời không khả dụng")
 	ErrOAuthStateInvalid     = errors.New("xác thực: state OAuth không hợp lệ")
 	ErrOAuthCancelled        = errors.New("xác thực: người dùng huỷ đăng nhập Google")
+	ErrGoogleIDTokenInvalid  = errors.New("xác thực: ID token Google không hợp lệ")
+	ErrOAuthExchangeFailed   = errors.New("xác thực: đổi mã OAuth Google thất bại")
 )
 
 func wrapField(err error, field string) error {
