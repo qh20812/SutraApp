@@ -161,7 +161,7 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 - [X] T072 [P] [US6] [TDD] Write failing unit tests for Google OAuth PKCE/state/nonce and ID-token verification (`iss`, `aud`, `exp`, `iat`, `nonce`, `email_verified`, `sub` key) using local JWKS in `server/internal/auth/google_test.go`
 - [X] T073 [P] [US6] [TDD] Write failing HTTP handler tests for `/auth/*`, `/me/profile`, `/me/change-password`: Set-Cookie `__Host-`, CSRF/Origin, rate-limit 429, refresh, Google callback, auth guard real integration and locked account in `server/internal/httpapi/auth_test.go`
 - [ ] T074 [P] [US6] [TDD] Write failing Playwright mocked tests for auth UI forms/errors, email verification GET→POST, forgot/reset, Google callback error states and refresh single-flight coalescing in `web/tests/e2e/auth-mocked.spec.ts`
-- [ ] T075 [P] [US6] [TDD] Write failing unit tests for `requireLogin` pure guard/pending-action store: anonymous guard result, pending action serialize/read/clear after login, safe internal return URL validation in `web/tests/unit/require-login.test.ts`
+- [X] T075 [P] [US6] [TDD] Write failing unit tests for `requireLogin` pure guard/pending-action store: anonymous guard result, pending action serialize/read/clear after login, safe internal return URL validation in `web/tests/unit/require-login.test.ts`
 
 ### Implementation for User Story 6
 
