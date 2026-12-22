@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { scrollToDoan } from "@/lib/reader/anchors";
 import { renderMarkdownLight } from "@/lib/reader/markdown";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ReaderVariant, TruyenMeta } from "@/lib/reader/types";
 
 import ReaderEndBlock from "./ReaderEndBlock";
 import ReaderHeaderBlock from "./ReaderHeaderBlock";
@@ -15,11 +15,15 @@ export default function ScrollView({
   hashDoanId,
   selectedDoanId,
   onSelectDoan,
+  variant = "kinh",
+  truyenMeta,
 }: {
   data: KinhReaderData;
   hashDoanId: string | null;
   selectedDoanId: string | null;
   onSelectDoan: (id: string) => void;
+  variant?: ReaderVariant;
+  truyenMeta?: TruyenMeta;
 }) {
   const { mucConHienTai } = data;
   const mucId = mucConHienTai.mucCon.id;
@@ -39,7 +43,7 @@ export default function ScrollView({
       aria-label={`Nội dung ${mucConHienTai.mucCon.ten}`}
     >
       <div className={styles.scrollInner}>
-        <ReaderHeaderBlock data={data} />
+        <ReaderHeaderBlock data={data} variant={variant} truyenMeta={truyenMeta} />
         {mucConHienTai.doan.map((d) => (
           <div
             key={d.id}
@@ -52,7 +56,7 @@ export default function ScrollView({
             dangerouslySetInnerHTML={{ __html: renderMarkdownLight(d.noiDung) }}
           />
         ))}
-        <ReaderEndBlock data={data} />
+        <ReaderEndBlock data={data} variant={variant} />
       </div>
     </article>
   );

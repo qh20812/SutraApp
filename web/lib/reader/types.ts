@@ -46,3 +46,42 @@ export interface KinhReaderData {
   kinhKeTiep: ReaderLink | null;
   khach: boolean;
 }
+
+export type ReaderVariant = "kinh" | "truyen";
+
+export interface TruyenMeta {
+  chuDe: string[];
+  nguonTrichDan?: string;
+}
+
+export interface TruyenDetailData {
+  id: string;
+  slug: string;
+  ten: string;
+  chuDe: string[];
+  nguonTrichDan?: string;
+  anhBia?: string;
+  doan: ReaderDoan[];
+}
+
+export interface ThanChuKinhRef {
+  id: string;
+  slug: string;
+  ten: string;
+  anhBia?: string;
+}
+
+export interface ThanChuDetailData {
+  id: string;
+  slug: string;
+  ten: string;
+  loaiChu: string;
+  loiChu: string;
+  yNghiaCongDung: string;
+  cachTung: string;
+  soLanGoiY: number;
+  nguon: string;
+  tags: string[];
+  anhBia?: string;
+  kinhLienQuan: ThanChuKinhRef | null;
+}

@@ -20,7 +20,7 @@ import {
   type ReaderMode,
   type ReaderTypeface,
 } from "@/lib/reader/prefs";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ReaderVariant, TruyenMeta } from "@/lib/reader/types";
 
 import BookView from "./BookView";
 import DoanBubble from "./DoanBubble";
@@ -29,7 +29,15 @@ import ScrollView from "./ScrollView";
 import TocPopover from "./TocPopover";
 import styles from "./reader.module.css";
 
-export default function ReaderShell({ data }: { data: KinhReaderData }) {
+export default function ReaderShell({
+  data,
+  variant = "kinh",
+  truyenMeta,
+}: {
+  data: KinhReaderData;
+  variant?: ReaderVariant;
+  truyenMeta?: TruyenMeta;
+}) {
   const mode = useSyncExternalStore<ReaderMode>(
     subscribeReaderPrefs,
     readReaderMode,
@@ -115,9 +123,10 @@ export default function ReaderShell({ data }: { data: KinhReaderData }) {
         onTypefaceToggle={toggleTypeface}
         tocOpen={tocOpen}
         onToggleToc={() => setTocOpen((prev) => !prev)}
+        variant={variant}
       />
 
-      {tocOpen ? (
+      {variant === "kinh" && tocOpen ? (
         <TocPopover
           kinhSlug={kinhSlug}
           items={data.mucCons}
@@ -139,6 +148,8 @@ export default function ReaderShell({ data }: { data: KinhReaderData }) {
             hashDoanId={hashDoanId}
             selectedDoanId={selectedDoan}
             onSelectDoan={toggleDoan}
+            variant={variant}
+            truyenMeta={truyenMeta}
           />
         ) : (
           <BookView
@@ -148,6 +159,8 @@ export default function ReaderShell({ data }: { data: KinhReaderData }) {
             hashDoanId={hashDoanId}
             selectedDoanId={selectedDoan}
             onSelectDoan={toggleDoan}
+            variant={variant}
+            truyenMeta={truyenMeta}
           />
         )}
       </main>

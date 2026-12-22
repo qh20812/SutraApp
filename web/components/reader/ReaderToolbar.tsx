@@ -8,7 +8,7 @@ import {
   type ReaderMode,
   type ReaderTypeface,
 } from "@/lib/reader/prefs";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ReaderVariant } from "@/lib/reader/types";
 
 import styles from "./reader.module.css";
 
@@ -22,6 +22,7 @@ export interface ReaderToolbarProps {
   onTypefaceToggle: () => void;
   tocOpen: boolean;
   onToggleToc: () => void;
+  variant?: ReaderVariant;
 }
 
 export default function ReaderToolbar({
@@ -34,27 +35,35 @@ export default function ReaderToolbar({
   onTypefaceToggle,
   tocOpen,
   onToggleToc,
+  variant = "kinh",
 }: ReaderToolbarProps) {
+  const isTruyen = variant === "truyen";
   return (
     <div className={styles.toolbarWrap}>
       <div className={`glass ${styles.toolbar}`} role="toolbar" aria-label="Thanh công cụ đọc">
         <div className={styles.toolbarGroup}>
-          <Link href="/kinh" className={styles.toolbarButton} aria-label="Quay lại Thư viện Kinh">
+          <Link
+            href={isTruyen ? "/truyen" : "/kinh"}
+            className={styles.toolbarButton}
+            aria-label={`Quay lại Thư viện ${isTruyen ? "Truyện" : "Kinh"}`}
+          >
             Quay lại
           </Link>
           <span className={styles.toolbarTitle}>{data.kinh.ten}</span>
         </div>
 
-        <div className={styles.toolbarGroup}>
-          <button
-            type="button"
-            className={styles.toolbarButton}
-            onClick={onToggleToc}
-            aria-expanded={tocOpen}
-          >
-            Mục con
-          </button>
-        </div>
+        {!isTruyen ? (
+          <div className={styles.toolbarGroup}>
+            <button
+              type="button"
+              className={styles.toolbarButton}
+              onClick={onToggleToc}
+              aria-expanded={tocOpen}
+            >
+              Mục con
+            </button>
+          </div>
+        ) : null}
 
         <div className={`${styles.segmented} ${styles.toolbarGroup}`} role="group" aria-label="Chế độ đọc">
           <button

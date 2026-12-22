@@ -1,10 +1,39 @@
-import styles from "./reader.module.css";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ReaderVariant, TruyenMeta } from "@/lib/reader/types";
 
-export default function ReaderHeaderBlock({ data }: { data: KinhReaderData }) {
+import styles from "./reader.module.css";
+
+export default function ReaderHeaderBlock({
+  data,
+  variant = "kinh",
+  truyenMeta,
+}: {
+  data: KinhReaderData;
+  variant?: ReaderVariant;
+  truyenMeta?: TruyenMeta;
+}) {
   const { kinh, mucConHienTai } = data;
   const muc = mucConHienTai.mucCon;
   const mau = kinh.mauTrinhBay;
+
+  if (variant === "truyen") {
+    const chuDe = truyenMeta?.chuDe ?? [];
+    const nguon = truyenMeta?.nguonTrichDan ?? "";
+    return (
+      <header className={`${styles.headerBlock} ${styles.headerLeft}`} data-testid="truyen-header">
+        <h1 className={`${styles.tenKinh} ${styles.tenTruyen}`}>{kinh.ten}</h1>
+        {chuDe.length > 0 || nguon ? (
+          <div className={styles.truyenMeta}>
+            {chuDe.map((slug) => (
+              <span key={slug} className={styles.chuDeBadge}>
+                {slug}
+              </span>
+            ))}
+            {nguon ? <span className={styles.truyenNguon}>{nguon}</span> : null}
+          </div>
+        ) : null}
+      </header>
+    );
+  }
 
   if (mau === "NamTongKinhRoi") {
     if (muc.loai === "TungPham") {

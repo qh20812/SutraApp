@@ -22,7 +22,7 @@ import {
   type BookPageData,
 } from "@/lib/reader/pagination";
 import type { ReaderTypeface } from "@/lib/reader/prefs";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ReaderVariant, TruyenMeta } from "@/lib/reader/types";
 
 import PageFlip from "./PageFlip";
 import ReaderEndBlock from "./ReaderEndBlock";
@@ -36,6 +36,8 @@ export interface BookViewProps {
   hashDoanId: string | null;
   selectedDoanId: string | null;
   onSelectDoan: (id: string) => void;
+  variant?: ReaderVariant;
+  truyenMeta?: TruyenMeta;
 }
 
 export default function BookView({
@@ -45,6 +47,8 @@ export default function BookView({
   hashDoanId,
   selectedDoanId,
   onSelectDoan,
+  variant = "kinh",
+  truyenMeta,
 }: BookViewProps) {
   const router = useRouter();
   const doans = data.mucConHienTai.doan;
@@ -296,9 +300,11 @@ export default function BookView({
   const maxSpread = Math.max(0, spreadCount(pages.length, isDesktop) - 1);
   const visibleSet = new Set(visiblePageIndices(spread, pages.length, isDesktop));
   const runningLabel =
-    data.mucConHienTai.mucCon.loai === "ToanVan"
+    variant === "truyen"
       ? data.kinh.ten
-      : data.mucConHienTai.mucCon.ten;
+      : data.mucConHienTai.mucCon.loai === "ToanVan"
+        ? data.kinh.ten
+        : data.mucConHienTai.mucCon.ten;
   const nextDisabled = spread >= maxSpread && !data.mucConKe?.slug;
   const prevDisabled = spread <= 0 && !data.mucConTruoc?.slug;
 
@@ -310,7 +316,7 @@ export default function BookView({
         aria-hidden="true"
       >
         <div ref={headerMeasureRef} className={styles.measureInner}>
-          <ReaderHeaderBlock data={data} />
+          <ReaderHeaderBlock data={data} variant={variant} truyenMeta={truyenMeta} />
         </div>
         <div ref={runningMeasureRef} className={`${styles.measureInner} ${styles.runningHeader}`}>
           <span>{runningLabel}</span>
@@ -354,7 +360,7 @@ export default function BookView({
               >
                 <div className={styles.pageInner}>
                   {page.index === 0 ? (
-                    <ReaderHeaderBlock data={data} />
+                    <ReaderHeaderBlock data={data} variant={variant} truyenMeta={truyenMeta} />
                   ) : (
                     <div className={styles.runningHeader} data-testid="running-header">
                       <span>{runningLabel}</span>
@@ -373,7 +379,9 @@ export default function BookView({
                       dangerouslySetInnerHTML={{ __html: renderMarkdownLight(block.text) }}
                     />
                   ))}
-                  {page.index === pages.length - 1 ? <ReaderEndBlock data={data} /> : null}
+                  {page.index === pages.length - 1 ? (
+                    <ReaderEndBlock data={data} variant={variant} />
+                  ) : null}
                 </div>
               </PageFlip>
             </article>

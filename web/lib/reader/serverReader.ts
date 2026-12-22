@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { ApiError, ApiRedirectError, serverApi } from "@/lib/api/client";
-import type { KinhReaderData } from "@/lib/reader/types";
+import type { KinhReaderData, ThanChuDetailData, TruyenDetailData } from "@/lib/reader/types";
 
 function toWebPath(location: string | null): string | null {
   if (!location) return null;
@@ -13,10 +13,10 @@ function toWebPath(location: string | null): string | null {
   return location;
 }
 
-export async function loadKinhReader(apiPath: string): Promise<KinhReaderData> {
+async function loadPublic<T>(apiPath: string): Promise<T> {
   const cookieStore = await cookies();
   try {
-    return await serverApi<KinhReaderData>(apiPath, {
+    return await serverApi<T>(apiPath, {
       cookie: cookieStore.toString(),
       cache: "no-store",
     });
@@ -30,4 +30,16 @@ export async function loadKinhReader(apiPath: string): Promise<KinhReaderData> {
     }
     throw err;
   }
+}
+
+export async function loadKinhReader(apiPath: string): Promise<KinhReaderData> {
+  return loadPublic<KinhReaderData>(apiPath);
+}
+
+export async function loadTruyenDetail(slug: string): Promise<TruyenDetailData> {
+  return loadPublic<TruyenDetailData>(`/truyen/${encodeURIComponent(slug)}`);
+}
+
+export async function loadThanChuDetail(slug: string): Promise<ThanChuDetailData> {
+  return loadPublic<ThanChuDetailData>(`/than-chu/${encodeURIComponent(slug)}`);
 }
