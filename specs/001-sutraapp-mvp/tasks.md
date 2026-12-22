@@ -244,14 +244,14 @@ description: "Task list for SutraApp MVP giai đoạn 1"
 
 ### Tests for User Story 2 (TDD — viết trước, xác nhận fail)
 
-- [ ] T108 [P] [US2] [TDD] Write failing integration tests for `/truyen/{slug}`, `/than-chu/{slug}`: only Xuất bản, 301, Truyện no Phẩm/Running header text, Thần chú fields/linked Kinh hidden when Kinh not Xuất bản in `server/test/integration/content/public_truyen_thanchu_test.go`
-- [ ] T109 [P] [US2] [TDD] Write failing handler tests for public Truyện/Thần chú detail endpoints in `server/internal/httpapi/public_truyen_thanchu_test.go`
+- [X] T108 [P] [US2] [TDD] Write failing integration tests for `/truyen/{slug}`, `/than-chu/{slug}`: only Xuất bản, 301, Truyện no Phẩm/Running header text, Thần chú fields/linked Kinh hidden when Kinh not Xuất bản in `server/test/integration/content/public_truyen_thanchu_test.go`
+- [X] T109 [P] [US2] [TDD] Write failing handler tests for public Truyện/Thần chú detail endpoints in `server/internal/httpapi/public_truyen_thanchu_test.go`
 - [ ] T110 [P] [US2] [TDD] Write failing Playwright mocked tests for Truyện reader two modes/long Đoạn/pagination + Thần chú page layout, `Lời chú` line breaks, no book toggle, Bộ đếm nhanh increments/reset on reload, linked Kinh hidden when unpublished in `web/tests/e2e/reader-truyen-thanchu.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T111 [US2] Implement public Truyện and Thần chú query services (only Xuất bản, 301 redirect, linked Kinh visibility, canonical fields) in `server/internal/content/public_truyen.go`, `server/internal/content/public_thanchu.go` (data-model.md: `truyen.slug`, `truyen.ten`, `truyen.nguonTrichDan`, `truyen.chuDe`, `truyen.trangThai`, `than_chu.slug`, `than_chu.ten`, `than_chu.loaiChu`, `than_chu.loiChu`, `than_chu.soLanGoiY`, `than_chu.kinhLienQuanId`, `than_chu.tagIds`)
-- [ ] T112 [US2] Implement public Truyện/Thần chú detail HTTP handlers and routes in `server/internal/httpapi/public_truyen_thanchu.go`, `server/internal/app/routes.go`
+- [X] T111 [US2] Implement public Truyện and Thần chú query services (only Xuất bản, 301 redirect, linked Kinh visibility, canonical fields) in `server/internal/content/public_truyen.go`, `server/internal/content/public_thanchu.go` (data-model.md: `truyen.slug`, `truyen.ten`, `truyen.nguonTrichDan`, `truyen.chuDe`, `truyen.trangThai`, `than_chu.slug`, `than_chu.ten`, `than_chu.loaiChu`, `than_chu.loiChu`, `than_chu.soLanGoiY`, `than_chu.kinhLienQuanId`, `than_chu.tagIds`)
+- [X] T112 [US2] Implement public Truyện/Thần chú detail HTTP handlers and routes in `server/internal/httpapi/public_truyen_thanchu.go`, `server/internal/app/routes.go`
 - [ ] T113 [US2] Implement Truyện/Thần chú SSR pages: Truyện reader reusing `ReaderShell`/`BookView` with no Phẩm metadata; Thần chú static page with local Bộ đếm nhanh (reset on reload, no persistence) in `web/app/truyen/[slug]/page.tsx`, `web/app/than-chu/[slug]/page.tsx`, `web/components/reader/TruyenReader.tsx`, `web/components/personal/ThanChuBoDemNhanh.tsx`
 
 **Checkpoint**: Truck Truyện/Thần chú xanh độc lập; không ảnh hưởng US1.

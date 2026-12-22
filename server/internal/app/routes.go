@@ -120,6 +120,7 @@ func NewRouter(deps Deps, opts ...RouterOption) (*gin.Engine, error) {
 
 	httpapi.RegisterHealthRoutes(v1)
 	httpapi.NewPublicKinhHandler(deps.DB, authSvc, logger).RegisterRoutes(v1)
+	httpapi.NewPublicTruyenThanChuHandler(deps.DB, logger).RegisterRoutes(v1)
 
 	admin := v1.Group("/admin")
 	admin.Use(auth.RequireAdminWith(authSvc))
