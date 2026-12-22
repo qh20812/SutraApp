@@ -127,6 +127,7 @@ func NewRouter(deps Deps, opts ...RouterOption) (*gin.Engine, error) {
 	httpapi.NewAdminTruyenHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
 	httpapi.NewAdminThanChuHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
 	httpapi.NewAdminUploadHandler(deps.Storage, logger).RegisterRoutes(admin)
+	httpapi.NewAdminImportHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
 
 	return r, nil
 }
