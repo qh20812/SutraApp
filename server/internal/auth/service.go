@@ -158,6 +158,18 @@ func (s *AuthService) EnsureIndexes(ctx context.Context) error {
 	return s.repo.EnsureIndexes(ctx)
 }
 
+func (s *AuthService) AccessTTL() time.Duration {
+	return s.issuer.TTL()
+}
+
+func (s *AuthService) RefreshTTL() time.Duration {
+	return s.refreshTTL
+}
+
+func (s *AuthService) GetUser(ctx context.Context, id bson.ObjectID) (NguoiDung, error) {
+	return s.repo.FindUserByID(ctx, id)
+}
+
 func normalizeEmail(raw string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(raw))
 	if email == "" || len(email) > 254 || !emailPattern.MatchString(email) {

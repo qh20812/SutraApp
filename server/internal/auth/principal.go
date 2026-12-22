@@ -55,3 +55,32 @@ func PrincipalFromGin(c *gin.Context) (Principal, bool) {
 	}
 	return PrincipalFromContext(c.Request.Context())
 }
+
+type userContextKey struct{}
+
+// WithNguoiDung gắn Người dùng đã xác thực vào context request (guard thật từ cookie).
+func WithNguoiDung(ctx context.Context, u NguoiDung) context.Context {
+	return context.WithValue(ctx, userContextKey{}, u)
+}
+
+func NguoiDungFromContext(ctx context.Context) (NguoiDung, bool) {
+	if ctx == nil {
+		return NguoiDung{}, false
+	}
+	u, ok := ctx.Value(userContextKey{}).(NguoiDung)
+	return u, ok
+}
+
+func NguoiDungFromGin(c *gin.Context) (NguoiDung, bool) {
+	if c == nil || c.Request == nil {
+		return NguoiDung{}, false
+	}
+	return NguoiDungFromContext(c.Request.Context())
+}
+
+func SetNguoiDung(c *gin.Context, u NguoiDung) {
+	if c == nil || c.Request == nil {
+		return
+	}
+	c.Request = c.Request.WithContext(WithNguoiDung(c.Request.Context(), u))
+}

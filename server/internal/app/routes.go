@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -21,6 +23,14 @@ type Deps struct {
 	TrustedProxies string
 	Logger         *slog.Logger
 	Storage        storage.Storage
+
+	// Auth: nếu AuthService nil sẽ dựng từ AuthSecret + AccessTokenTTL (mặc định dev/test).
+	AuthSecret       string
+	AccessTokenTTL   time.Duration
+	AuthService      *auth.AuthService
+	GoogleOAuth      *auth.GoogleOAuth
+	CookieSecure     *bool
+	RateLimitEnabled *bool
 }
 
 type routerConfig struct {
@@ -70,10 +80,48 @@ func NewRouter(deps Deps, opts ...RouterOption) (*gin.Engine, error) {
 	}
 
 	v1 := r.Group("/api/v1")
+
+	authSvc := deps.AuthService
+	if authSvc == nil {
+		secret := []byte(deps.AuthSecret)
+		if len(secret) < 32 {
+			secret = []byte("sutraapp-local-dev-jwt-secret-change-me-32")
+		}
+		ttl := deps.AccessTokenTTL
+		if ttl <= 0 {
+			ttl = auth.DefaultAccessTTL
+		}
+		issuer, err := auth.NewTokenIssuer(auth.TokenIssuerConfig{
+			Secret:   secret,
+			Issuer:   "sutraapp",
+			Audience: "sutraapp-web",
+			TTL:      ttl,
+		})
+		if err != nil {
+			return nil, err
+		}
+		authSvc = auth.NewAuthService(deps.DB, issuer, deps.Queue)
+		idxCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err = authSvc.EnsureIndexes(idxCtx)
+		cancel()
+		if err != nil {
+			return nil, err
+		}
+	}
+	cookieSecure := true
+	if deps.CookieSecure != nil {
+		cookieSecure = *deps.CookieSecure
+	}
+	rateEnabled := true
+	if deps.RateLimitEnabled != nil {
+		rateEnabled = *deps.RateLimitEnabled
+	}
+	httpapi.NewAuthHandler(authSvc, deps.GoogleOAuth, cookieSecure, rateEnabled, logger).RegisterRoutes(v1)
+
 	httpapi.RegisterHealthRoutes(v1)
 
 	admin := v1.Group("/admin")
-	admin.Use(auth.RequireAdmin())
+	admin.Use(auth.RequireAdminWith(authSvc))
 	httpapi.NewAdminContentHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
 	httpapi.NewAdminTaxonomyHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
 	httpapi.NewAdminTruyenHandler(deps.DB, deps.Queue, logger).RegisterRoutes(admin)
